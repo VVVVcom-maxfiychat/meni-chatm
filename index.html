@@ -847,9 +847,23 @@
           </button>
         </div>
       </div>
+
       <div id="authSection">
-        <div id="setupAccountStage" class="single-stage active">
-          <div class="stage-label">BIRINCHI KIRISH // LOGIN VA PAROL YARATISH</div>
+        <div class="choice-grid" style="margin-bottom: 10px">
+          <button
+            id="authTabExistingBtn"
+            class="choice-btn selected"
+            type="button"
+          >
+            Mavjud akkauntga kirish
+          </button>
+          <button id="authTabCreateBtn" class="choice-btn" type="button">
+            Yangi akkaunt yaratish
+          </button>
+        </div>
+
+        <div id="setupAccountStage" class="single-stage">
+          <div class="stage-label">YANGI AKAUNT // LOGIN VA PAROL YARATISH</div>
           <label for="setupLoginInput">O‘zingizga login (ism) tanlang:</label>
           <input
             id="setupLoginInput"
@@ -880,8 +894,8 @@
           </div>
         </div>
 
-        <div id="loginPassStage" class="single-stage">
-          <div class="stage-label">KIRISH // LOGIN VA PAROL</div>
+        <div id="loginPassStage" class="single-stage active">
+          <div class="stage-label">MAVJUD AKAUNTGA KIRISH // LOGIN VA PAROL</div>
           <label for="loginNameInput">Loginingizni kiriting:</label>
           <input
             id="loginNameInput"
@@ -901,7 +915,7 @@
               Ko‘rsat
             </button>
             <button id="checkLoginPassBtn" class="primary-btn" type="button">
-              Kirish &gt;
+              Keyingi bosqich &gt;
             </button>
           </div>
 
@@ -935,6 +949,22 @@
                 Yopish
               </button>
             </div>
+          </div>
+        </div>
+
+        <div id="verifyLetterStage" class="single-stage">
+          <div class="stage-label">QO‘SHIMCHA BOSQICH // SEVIMLI HARF</div>
+          <label for="verifyLetterInput">Sevimli harfingizni kiriting:</label>
+          <input
+            id="verifyLetterInput"
+            type="text"
+            maxlength="1"
+            placeholder="Masalan: A"
+          />
+          <div class="btn-row">
+            <button id="checkVerifyLetterBtn" class="primary-btn" type="button">
+              Tasdiqlash &gt;
+            </button>
           </div>
         </div>
 
@@ -1025,9 +1055,11 @@
           </div>
         </div>
         <div id="authStatus" class="status-msg ok">
-          Birinchi kirish: login va faqat harf-sonlardan iborat parol yarating.
+          Mavjud akkauntga kiring yoki yuqoridan «Yangi akkaunt yaratish»ni
+          tanlang.
         </div>
       </div>
+
       <div id="chatSection">
         <div id="activeRoomInfo" class="active-room-info">
           <span id="roomMetaText" class="room-meta-clickable"></span>
@@ -1095,17 +1127,18 @@
         </div>
       </div>
     </div>
+
     <script>
       (function () {
         const FIREBASE_DB_URL =
           'https://adxam-2e831-default-rtdb.europe-west1.firebasedatabase.app/';
-        const RESET_VERSION_KEY = 'reset_v17_done';
-        const STORAGE_KEY = 'maxfiy_chat_user_profile_v17';
-        const CLAIMED_NAMES_KEY = 'maxfiy_chat_global_names_v17';
-        const GLOBAL_ACCOUNTS_KEY = 'maxfiy_chat_global_accounts_v17';
-        const ROOMS_KEY = 'maxfiy_chat_rooms_v17';
-        const MY_ROOMS_KEY = 'maxfiy_chat_my_rooms_v17';
-        const BG_PREF_KEY = 'maxfiy_chat_bg_pref_v17';
+        const RESET_VERSION_KEY = 'reset_v18_done';
+        const STORAGE_KEY = 'maxfiy_chat_user_profile_v18';
+        const CLAIMED_NAMES_KEY = 'maxfiy_chat_global_names_v18';
+        const GLOBAL_ACCOUNTS_KEY = 'maxfiy_chat_global_accounts_v18';
+        const ROOMS_KEY = 'maxfiy_chat_rooms_v18';
+        const MY_ROOMS_KEY = 'maxfiy_chat_my_rooms_v18';
+        const BG_PREF_KEY = 'maxfiy_chat_bg_pref_v18';
         const ADMIN_SECRET_PASS = 'VVVVV';
         const USERS_DUMP_SECRET_PASS = 'AAAA';
         const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -1113,6 +1146,7 @@
         const POLL_INTERVAL_MS = 2600;
         const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@';
         const DIGITS = '0123456789';
+        const LATIN_AND_CYRILLIC_LETTER_RE = /^[A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ]$/;
         const ALPHANUMERIC_ONLY_RE = /^[A-Za-z0-9]+$/;
 
         let activeKeyChar = '';
@@ -1144,7 +1178,7 @@
           'sess_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
         const bcChannel =
           typeof BroadcastChannel !== 'undefined'
-            ? new BroadcastChannel('maxfiy_chat_rt_v17')
+            ? new BroadcastChannel('maxfiy_chat_rt_v18')
             : null;
 
         function bindMultiTap(el, targetCount, windowMs, callback) {
@@ -1165,7 +1199,6 @@
           });
         }
 
-        // Fon almashtirgich (Matrix <-> Qora fon)
         const bgToggleBtn = document.getElementById('bgToggleBtn');
         function applyBgPref(isSolidBlack) {
           document.body.classList.toggle('solid-black-bg', !!isSolidBlack);
@@ -1205,6 +1238,11 @@
 
         function isDigitChar(ch) {
           return DIGITS.indexOf(ch) !== -1;
+        }
+        function isLetterChar(ch) {
+          return (
+            typeof ch === 'string' && LATIN_AND_CYRILLIC_LETTER_RE.test(ch)
+          );
         }
         function validateAlphanumericPassword(val) {
           if (!val || val.length < 6) {
@@ -1273,11 +1311,13 @@
           }
         }
 
-        // Eski barcha akkauntlar, xonalar va xabarlarni bir marta to'liq tozalash
-        async function ensureFreshResetV17() {
+        async function ensureFreshResetV18() {
           try {
             Object.keys(localStorage).forEach(function (k) {
-              if (k.indexOf('maxfiy_chat_') === 0 && k.indexOf('_v17') === -1) {
+              if (
+                k.indexOf('maxfiy_chat_') === 0 &&
+                k.indexOf('_v18') === -1
+              ) {
                 localStorage.removeItem(k);
               }
             });
@@ -1327,7 +1367,11 @@
             const raw = localStorage.getItem(GLOBAL_ACCOUNTS_KEY);
             if (raw) {
               const parsed = JSON.parse(raw);
-              memoryGlobalAccounts = Object.assign({}, memoryGlobalAccounts, parsed);
+              memoryGlobalAccounts = Object.assign(
+                {},
+                memoryGlobalAccounts,
+                parsed
+              );
             }
           } catch (e) {}
           return memoryGlobalAccounts;
@@ -1417,14 +1461,16 @@
               roomsChanged = true;
               delete memoryRoomMessages[code];
               try {
-                localStorage.removeItem('maxfiy_chat_msgs_v17_' + safeRoomKey(code));
+                localStorage.removeItem('maxfiy_chat_msgs_v18_' + safeRoomKey(code));
               } catch (e) {}
               if (hasFirebase()) fbDelete('rooms_data/' + safeRoomKey(code));
               return;
             }
             const msgs = getLocalRoomMessages(code);
             const freshMsgs = msgs.filter(function (m) {
-              return !isExpiredSevenDays(Number(m && m.createdAt ? m.createdAt : 0));
+              return !isExpiredSevenDays(
+                Number(m && m.createdAt ? m.createdAt : 0)
+              );
             });
             if (freshMsgs.length !== msgs.length) {
               saveLocalRoomMessages(code, freshMsgs);
@@ -1480,7 +1526,7 @@
           }
         }
         function getLocalRoomMessages(roomCode) {
-          const key = 'maxfiy_chat_msgs_v17_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_msgs_v18_' + safeRoomKey(roomCode);
           try {
             const raw = localStorage.getItem(key);
             if (raw) memoryRoomMessages[roomCode] = JSON.parse(raw);
@@ -1492,43 +1538,49 @@
         }
         function saveLocalRoomMessages(roomCode, list) {
           memoryRoomMessages[roomCode] = list;
-          const key = 'maxfiy_chat_msgs_v17_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_msgs_v18_' + safeRoomKey(roomCode);
           try {
             localStorage.setItem(key, JSON.stringify(list));
           } catch (e) {}
         }
         function getLocalRoomPresence(roomCode) {
-          const key = 'maxfiy_chat_presence_v17_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_presence_v18_' + safeRoomKey(roomCode);
           try {
             const raw = localStorage.getItem(key);
             if (raw) memoryRoomPresence[roomCode] = JSON.parse(raw);
           } catch (e) {}
-          if (!memoryRoomPresence[roomCode] || typeof memoryRoomPresence[roomCode] !== 'object') {
+          if (
+            !memoryRoomPresence[roomCode] ||
+            typeof memoryRoomPresence[roomCode] !== 'object'
+          ) {
             memoryRoomPresence[roomCode] = {};
           }
           return memoryRoomPresence[roomCode];
         }
         function saveLocalRoomPresence(roomCode, map) {
           memoryRoomPresence[roomCode] = map;
-          const key = 'maxfiy_chat_presence_v17_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_presence_v18_' + safeRoomKey(roomCode);
           try {
             localStorage.setItem(key, JSON.stringify(map));
           } catch (e) {}
         }
         function getLocalRoomTyping(roomCode) {
-          const key = 'maxfiy_chat_typing_v17_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_typing_v18_' + safeRoomKey(roomCode);
           try {
             const raw = localStorage.getItem(key);
             if (raw) memoryRoomTyping[roomCode] = JSON.parse(raw);
           } catch (e) {}
-          if (!memoryRoomTyping[roomCode] || typeof memoryRoomTyping[roomCode] !== 'object') {
+          if (
+            !memoryRoomTyping[roomCode] ||
+            typeof memoryRoomTyping[roomCode] !== 'object'
+          ) {
             memoryRoomTyping[roomCode] = {};
           }
           return memoryRoomTyping[roomCode];
         }
         function saveLocalRoomTyping(roomCode, map) {
           memoryRoomTyping[roomCode] = map;
-          const key = 'maxfiy_chat_typing_v17_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_typing_v18_' + safeRoomKey(roomCode);
           try {
             localStorage.setItem(key, JSON.stringify(map));
           } catch (e) {}
@@ -1579,7 +1631,8 @@
               ctx.fillStyle = '#00ff66';
               ctx.fillText(text, i * fontSize, drops[i] * fontSize);
               drops[i] += directions[i];
-              if (directions[i] === 1 && drops[i] * fontSize > canvas.height) drops[i] = 0;
+              if (directions[i] === 1 && drops[i] * fontSize > canvas.height)
+                drops[i] = 0;
               else if (directions[i] === -1 && drops[i] < 0) drops[i] = rowsCount;
             }
           }
@@ -1631,14 +1684,19 @@
                   innerCtx.fillText(activeKeyChar, x - 2, y);
                 } else {
                   const text = chars[Math.floor(Math.random() * chars.length)];
-                  innerCtx.font = 'bold ' + innerFontSize + 'px Courier New, monospace';
+                  innerCtx.font =
+                    'bold ' + innerFontSize + 'px Courier New, monospace';
                   innerCtx.fillStyle = 'rgba(0, 255, 102, 0.42)';
                   innerCtx.fillText(text, x, y);
                 }
                 innerDrops[i] += innerDirs[i];
-                if (innerDirs[i] === 1 && innerDrops[i] * innerFontSize > innerCanvas.height)
+                if (
+                  innerDirs[i] === 1 &&
+                  innerDrops[i] * innerFontSize > innerCanvas.height
+                )
                   innerDrops[i] = 0;
-                else if (innerDirs[i] === -1 && innerDrops[i] < 0) innerDrops[i] = innerRows;
+                else if (innerDirs[i] === -1 && innerDrops[i] < 0)
+                  innerDrops[i] = innerRows;
               }
             }
           }
@@ -1655,6 +1713,8 @@
         requestAnimationFrame(drawInnerMatrix);
 
         const authSection = document.getElementById('authSection');
+        const authTabExistingBtn = document.getElementById('authTabExistingBtn');
+        const authTabCreateBtn = document.getElementById('authTabCreateBtn');
         const chatSection = document.getElementById('chatSection');
         const switchChatsBtn = document.getElementById('switchChatsBtn');
         const lockChatBtn = document.getElementById('lockChatBtn');
@@ -1664,9 +1724,23 @@
 
         const setupAccountStage = document.getElementById('setupAccountStage');
         const loginPassStage = document.getElementById('loginPassStage');
+        const verifyLetterStage = document.getElementById('verifyLetterStage');
         const roomStage = document.getElementById('roomStage');
 
-        const stages = [setupAccountStage, loginPassStage, roomStage];
+        const stages = [
+          setupAccountStage,
+          loginPassStage,
+          verifyLetterStage,
+          roomStage,
+        ];
+
+        let pendingAuthProfile = null;
+
+        function setAuthModeTabs(mode) {
+          const isCreate = mode === 'create';
+          authTabCreateBtn.classList.toggle('selected', isCreate);
+          authTabExistingBtn.classList.toggle('selected', !isCreate);
+        }
 
         function stopRoomLoops() {
           if (syncInterval) {
@@ -1689,6 +1763,13 @@
           chatSection.classList.remove('visible');
           lockChatBtn.style.display = 'none';
           switchChatsBtn.style.display = 'none';
+
+          const showModeTabs =
+            stageEl === loginPassStage || stageEl === setupAccountStage;
+          authTabExistingBtn.parentElement.style.display = showModeTabs
+            ? 'grid'
+            : 'none';
+
           for (let i = 0; i < stages.length; i++) {
             stages[i].classList.remove('active');
           }
@@ -1710,53 +1791,74 @@
           authStatus.className = isOk ? 'status-msg ok' : 'status-msg';
         }
 
+        authTabExistingBtn.addEventListener('click', function () {
+          setAuthModeTabs('existing');
+          document.getElementById('loginNameInput').value = '';
+          document.getElementById('loginPassInput').value = '';
+          showStage(
+            loginPassStage,
+            'Mavjud akkauntga kirish uchun login va parolingizni kiriting.',
+            true
+          );
+        });
+
+        authTabCreateBtn.addEventListener('click', function () {
+          setAuthModeTabs('create');
+          document.getElementById('setupLoginInput').value = '';
+          document.getElementById('setupPassInput').value = '';
+          showStage(
+            setupAccountStage,
+            'Yangi akkaunt yaratish: login va faqat harf-sonlardan iborat parol kiriting.',
+            true
+          );
+        });
+
         function clearLoginInputs() {
           document.getElementById('loginNameInput').value = '';
           document.getElementById('loginPassInput').value = '';
+          document.getElementById('verifyLetterInput').value = '';
         }
 
         async function startSequence() {
-          await ensureFreshResetV17();
+          await ensureFreshResetV18();
           ensureDefaultRoom08();
+          pendingAuthProfile = null;
           clearLoginInputs();
-          const saved = getSavedProfile();
-          if (!saved || !saved.login || !saved.password) {
-            document.getElementById('setupLoginInput').value = '';
-            document.getElementById('setupPassInput').value = '';
-            showStage(
-              setupAccountStage,
-              'Birinchi kirish: o‘zingizga login va faqat harf-sonlardan iborat parol yarating.',
-              true
-            );
-          } else {
-            showStage(
-              loginPassStage,
-              'Kirish uchun loginingiz va parolingizni kiriting.',
-              false
-            );
-          }
+          setAuthModeTabs('existing');
+          showStage(
+            loginPassStage,
+            'Mavjud akkauntga kiring yoki yuqoridan «Yangi akkaunt yaratish»ni tanlang.',
+            true
+          );
         }
 
-        document.getElementById('toggleSetupPassBtn').addEventListener('click', function () {
-          const inp = document.getElementById('setupPassInput');
-          inp.type = inp.type === 'password' ? 'text' : 'password';
-          this.textContent = inp.type === 'password' ? 'Ko‘rsat' : 'Yashir';
-        });
+        document
+          .getElementById('toggleSetupPassBtn')
+          .addEventListener('click', function () {
+            const inp = document.getElementById('setupPassInput');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+            this.textContent = inp.type === 'password' ? 'Ko‘rsat' : 'Yashir';
+          });
 
-        document.getElementById('toggleLoginPassBtn').addEventListener('click', function () {
-          const inp = document.getElementById('loginPassInput');
-          inp.type = inp.type === 'password' ? 'text' : 'password';
-          this.textContent = inp.type === 'password' ? 'Ko‘rsat' : 'Yashir';
-        });
+        document
+          .getElementById('toggleLoginPassBtn')
+          .addEventListener('click', function () {
+            const inp = document.getElementById('loginPassInput');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+            this.textContent = inp.type === 'password' ? 'Ko‘rsat' : 'Yashir';
+          });
 
-        // "Parolingizni kiriting:" ni 7 marta bosish -> AAAA -> Login va parollar ro'yxati
         const usersDumpAuthBox = document.getElementById('usersDumpAuthBox');
         const usersDumpPassInput = document.getElementById('usersDumpPassInput');
         const usersDumpCancelBtn = document.getElementById('usersDumpCancelBtn');
-        const usersDumpConfirmBtn = document.getElementById('usersDumpConfirmBtn');
+        const usersDumpConfirmBtn = document.getElementById(
+          'usersDumpConfirmBtn'
+        );
         const usersDumpListBox = document.getElementById('usersDumpListBox');
         const usersDumpList = document.getElementById('usersDumpList');
-        const usersDumpRefreshBtn = document.getElementById('usersDumpRefreshBtn');
+        const usersDumpRefreshBtn = document.getElementById(
+          'usersDumpRefreshBtn'
+        );
         const usersDumpCloseBtn = document.getElementById('usersDumpCloseBtn');
 
         bindMultiTap(
@@ -1806,8 +1908,7 @@
             const info = document.createElement('div');
             info.className = 'admin-room-details';
             const l1 = document.createElement('div');
-            l1.textContent =
-              idx + 1 + '. Login: ' + (item.login || k);
+            l1.textContent = idx + 1 + '. Login: ' + (item.login || k);
             const l2 = document.createElement('div');
             l2.className = 'admin-room-sub';
             l2.textContent = 'Parol: ' + (item.password || '---');
@@ -1826,7 +1927,8 @@
           }
           usersDumpAuthBox.classList.remove('open');
           usersDumpListBox.classList.add('open');
-          authStatus.textContent = 'Tasdiqlandi! Login va parollar ro‘yxati ochildi.';
+          authStatus.textContent =
+            'Tasdiqlandi! Login va parollar ro‘yxati ochildi.';
           authStatus.className = 'status-msg ok';
           await renderUsersDumpList();
         });
@@ -1843,109 +1945,211 @@
           usersDumpListBox.classList.remove('open');
         });
 
-        document.getElementById('saveSetupAccountBtn').addEventListener('click', async function () {
-          const rawLogin = document.getElementById('setupLoginInput').value.trim();
-          const passVal = document.getElementById('setupPassInput').value;
-          if (!rawLogin || rawLogin.length < 2) {
-            showStage(setupAccountStage, 'Login kamida 2 ta belgidan iborat bo‘lsin.', false);
-            return;
-          }
-          const passErr = validateAlphanumericPassword(passVal);
-          if (passErr) {
-            showStage(setupAccountStage, passErr, false);
-            return;
-          }
-
-          await syncGlobalMapsFromFirebase();
-          const existingProfile = getSavedProfile() || {};
-          const ownerId =
-            existingProfile.ownerId ||
-            'user_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
-          const loginKey = normalizeText(rawLogin);
-          const claimedMap = Object.assign({}, getClaimedNamesMap());
-
-          if (claimedMap[loginKey] && claimedMap[loginKey] !== ownerId) {
-            showStage(setupAccountStage, 'Bu login allaqachon band! Boshqa login tanlang.', false);
-            return;
-          }
-
-          if (existingProfile.login) {
-            const oldKey = normalizeText(existingProfile.login);
-            if (oldKey !== loginKey && claimedMap[oldKey] === ownerId) {
-              delete claimedMap[oldKey];
+        document
+          .getElementById('saveSetupAccountBtn')
+          .addEventListener('click', async function () {
+            const rawLogin = document
+              .getElementById('setupLoginInput')
+              .value.trim();
+            const passVal = document.getElementById('setupPassInput').value;
+            if (!rawLogin || rawLogin.length < 2) {
+              showStage(
+                setupAccountStage,
+                'Login kamida 2 ta belgidan iborat bo‘lsin.',
+                false
+              );
+              return;
             }
-          }
-          claimedMap[loginKey] = ownerId;
-          saveClaimedNamesMap(claimedMap);
+            const passErr = validateAlphanumericPassword(passVal);
+            if (passErr) {
+              showStage(setupAccountStage, passErr, false);
+              return;
+            }
 
-          const accMap = Object.assign({}, getGlobalAccountsMap());
-          accMap[loginKey] = {
-            login: rawLogin,
-            password: passVal,
-            ownerId: ownerId,
-            createdAt: Date.now(),
-          };
-          saveGlobalAccountsMap(accMap);
+            await syncGlobalMapsFromFirebase();
+            const existingProfile = getSavedProfile() || {};
+            const ownerId =
+              'user_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+            const loginKey = normalizeText(rawLogin);
+            const claimedMap = Object.assign({}, getClaimedNamesMap());
+            const accMap = Object.assign({}, getGlobalAccountsMap());
 
-          const profile = Object.assign({}, existingProfile, {
-            ownerId: ownerId,
-            login: rawLogin,
-            claimedAlias: rawLogin,
-            password: passVal,
-          });
-          saveProfileData(profile);
+            if (
+              (claimedMap[loginKey] && claimedMap[loginKey] !== existingProfile.ownerId) ||
+              accMap[loginKey]
+            ) {
+              showStage(
+                setupAccountStage,
+                'Bu login allaqachon band! Boshqa login tanlang.',
+                false
+              );
+              return;
+            }
 
-          document.getElementById('setupLoginInput').value = '';
-          document.getElementById('setupPassInput').value = '';
-          showStage(
-            loginPassStage,
-            'Login va parol saqlandi! Endi kirish uchun login va parolni yozing.',
-            true
-          );
-        });
+            claimedMap[loginKey] = ownerId;
+            saveClaimedNamesMap(claimedMap);
 
-        document.getElementById('checkLoginPassBtn').addEventListener('click', function () {
-          const saved = getSavedProfile();
-          const enteredLogin = normalizeText(document.getElementById('loginNameInput').value);
-          const enteredPass = document.getElementById('loginPassInput').value;
-          if (!saved || !saved.login || !saved.password) {
-            startSequence();
-            return;
-          }
-          if (enteredLogin !== normalizeText(saved.login) || enteredPass !== saved.password) {
-            showStage(loginPassStage, 'Login yoki parol noto‘g‘ri!', false);
-            return;
-          }
-          const accMap = Object.assign({}, getGlobalAccountsMap());
-          if (!accMap[enteredLogin]) {
-            accMap[enteredLogin] = {
-              login: saved.login,
-              password: saved.password,
-              ownerId: saved.ownerId || 'owner',
+            accMap[loginKey] = {
+              login: rawLogin,
+              password: passVal,
+              ownerId: ownerId,
               createdAt: Date.now(),
             };
             saveGlobalAccountsMap(accMap);
-          }
-          document.getElementById('roomCodeInput').value = '08';
-          showStage(
-            roomStage,
-            'Kirish tasdiqlandi! Maxfiy xona yarating yoki mavjud xonaga kiring.',
-            true
-          );
-        });
+
+            const profile = {
+              ownerId: ownerId,
+              login: rawLogin,
+              claimedAlias: rawLogin,
+              password: passVal,
+              letter: '',
+            };
+            saveProfileData(profile);
+            pendingAuthProfile = profile;
+
+            document.getElementById('setupLoginInput').value = '';
+            document.getElementById('setupPassInput').value = '';
+            document.getElementById('verifyLetterInput').value = '';
+            showStage(
+              verifyLetterStage,
+              'Akkaunt yaratildi! Sevimli harfingizni kiriting.',
+              true
+            );
+          });
+
+        document
+          .getElementById('checkLoginPassBtn')
+          .addEventListener('click', async function () {
+            const enteredRawLogin = document
+              .getElementById('loginNameInput')
+              .value.trim();
+            const enteredLogin = normalizeText(enteredRawLogin);
+            const enteredPass = document.getElementById('loginPassInput').value;
+
+            if (!enteredLogin || !enteredPass) {
+              showStage(
+                loginPassStage,
+                'Login va parolni kiriting!',
+                false
+              );
+              return;
+            }
+
+            await syncGlobalMapsFromFirebase();
+            const accMap = getGlobalAccountsMap();
+            const saved = getSavedProfile();
+            const remoteAcc = accMap[enteredLogin];
+
+            if (remoteAcc) {
+              if (remoteAcc.password !== enteredPass) {
+                showStage(
+                  loginPassStage,
+                  'Login yoki parol noto‘g‘ri!',
+                  false
+                );
+                return;
+              }
+              const profile = {
+                ownerId:
+                  remoteAcc.ownerId ||
+                  'user_' + Date.now() + '_' + Math.floor(Math.random() * 100000),
+                login: remoteAcc.login || enteredRawLogin,
+                claimedAlias: remoteAcc.login || enteredRawLogin,
+                password: remoteAcc.password,
+                letter:
+                  (saved &&
+                    normalizeText(saved.login) === enteredLogin &&
+                    saved.letter) ||
+                  '',
+              };
+              saveProfileData(profile);
+              pendingAuthProfile = profile;
+            } else if (
+              saved &&
+              normalizeText(saved.login) === enteredLogin &&
+              saved.password === enteredPass
+            ) {
+              const ownerId =
+                saved.ownerId ||
+                'user_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+              const nextAccMap = Object.assign({}, accMap);
+              nextAccMap[enteredLogin] = {
+                login: saved.login,
+                password: saved.password,
+                ownerId: ownerId,
+                createdAt: Date.now(),
+              };
+              saveGlobalAccountsMap(nextAccMap);
+              const profile = Object.assign({}, saved, { ownerId: ownerId });
+              saveProfileData(profile);
+              pendingAuthProfile = profile;
+            } else {
+              showStage(
+                loginPassStage,
+                'Bunday akkaunt topilmadi yoki login/parol noto‘g‘ri!',
+                false
+              );
+              return;
+            }
+
+            document.getElementById('verifyLetterInput').value = '';
+            showStage(
+              verifyLetterStage,
+              'Tasdiqlandi! Sevimli harfingizni kiriting.',
+              true
+            );
+          });
+
+        document
+          .getElementById('checkVerifyLetterBtn')
+          .addEventListener('click', function () {
+            const activeProf = pendingAuthProfile || getSavedProfile() || {};
+            const val = normalizeText(
+              document.getElementById('verifyLetterInput').value
+            );
+            if (val.length !== 1 || !isLetterChar(val)) {
+              showStage(
+                verifyLetterStage,
+                'Faqat bitta harf kiriting!',
+                false
+              );
+              return;
+            }
+            if (!activeProf.letter) {
+              activeProf.letter = val;
+              saveProfileData(activeProf);
+            } else if (val !== normalizeText(activeProf.letter)) {
+              showStage(
+                verifyLetterStage,
+                'Sevimli harf noto‘g‘ri!',
+                false
+              );
+              return;
+            }
+            pendingAuthProfile = activeProf;
+            document.getElementById('roomCodeInput').value = '08';
+            showStage(
+              roomStage,
+              'Kirish tasdiqlandi! Maxfiy xona yarating yoki mavjud xonaga kiring.',
+              true
+            );
+          });
 
         function bindEnter(inputId, btnId) {
-          document.getElementById(inputId).addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              document.getElementById(btnId).click();
-            }
-          });
+          document
+            .getElementById(inputId)
+            .addEventListener('keydown', function (e) {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById(btnId).click();
+              }
+            });
         }
         bindEnter('setupLoginInput', 'saveSetupAccountBtn');
         bindEnter('setupPassInput', 'saveSetupAccountBtn');
         bindEnter('loginNameInput', 'checkLoginPassBtn');
         bindEnter('loginPassInput', 'checkLoginPassBtn');
+        bindEnter('verifyLetterInput', 'checkVerifyLetterBtn');
         bindEnter('roomCodeInput', 'openRoomChatBtn');
         bindEnter('maxCapacityInput', 'openRoomChatBtn');
 
@@ -1965,12 +2169,16 @@
         const adminPanelBox = document.getElementById('adminPanelBox');
         const adminTotalMemory = document.getElementById('adminTotalMemory');
         const adminRoomsList = document.getElementById('adminRoomsList');
-        const adminRefreshRoomsBtn = document.getElementById('adminRefreshRoomsBtn');
+        const adminRefreshRoomsBtn = document.getElementById(
+          'adminRefreshRoomsBtn'
+        );
         const adminClosePanelBtn = document.getElementById('adminClosePanelBtn');
         const roomMetaText = document.getElementById('roomMetaText');
         const onlineCountBadge = document.getElementById('onlineCountBadge');
         const liveWatcherPanel = document.getElementById('liveWatcherPanel');
-        const closeLiveWatcherBtn = document.getElementById('closeLiveWatcherBtn');
+        const closeLiveWatcherBtn = document.getElementById(
+          'closeLiveWatcherBtn'
+        );
         const livePeersList = document.getElementById('livePeersList');
         const livePeerStream = document.getElementById('livePeerStream');
         const roomControlsBar = document.getElementById('roomControlsBar');
@@ -2020,7 +2228,8 @@
           modeCreateBtn.classList.remove('selected');
           maxCapacityGroup.classList.remove('visible');
           genRoomCodeBtn.style.display = 'none';
-          roomCodeInput.placeholder = 'Xona kodini kiriting (masalan: 1, 01, 08)...';
+          roomCodeInput.placeholder =
+            'Xona kodini kiriting (masalan: 1, 01, 08)...';
           roomCodeInput.value = '08';
           authStatus.textContent =
             'Maxfiy xonaga kirish: mavjud xona kodini kiriting (masalan: 1, 01, 08).';
@@ -2033,7 +2242,8 @@
           modeJoinBtn.classList.remove('selected');
           maxCapacityGroup.classList.add('visible');
           genRoomCodeBtn.style.display = 'inline-block';
-          roomCodeInput.placeholder = 'Istalgan xona kodini yozing (masalan: 1 yoki 01)...';
+          roomCodeInput.placeholder =
+            'Istalgan xona kodini yozing (masalan: 1 yoki 01)...';
           if (roomCodeInput.value.trim() === '08') roomCodeInput.value = '';
           if (!maxCapacityInput.value || Number(maxCapacityInput.value) < 2) {
             maxCapacityInput.value = '2';
@@ -2054,16 +2264,30 @@
           if (!hasFirebase()) return;
           const remoteNames = await fbGet('global_names');
           if (remoteNames && typeof remoteNames === 'object') {
-            memoryClaimedNames = Object.assign({}, memoryClaimedNames, remoteNames);
+            memoryClaimedNames = Object.assign(
+              {},
+              memoryClaimedNames,
+              remoteNames
+            );
             try {
-              localStorage.setItem(CLAIMED_NAMES_KEY, JSON.stringify(memoryClaimedNames));
+              localStorage.setItem(
+                CLAIMED_NAMES_KEY,
+                JSON.stringify(memoryClaimedNames)
+              );
             } catch (e) {}
           }
           const remoteAccs = await fbGet('global_accounts');
           if (remoteAccs && typeof remoteAccs === 'object') {
-            memoryGlobalAccounts = Object.assign({}, memoryGlobalAccounts, remoteAccs);
+            memoryGlobalAccounts = Object.assign(
+              {},
+              memoryGlobalAccounts,
+              remoteAccs
+            );
             try {
-              localStorage.setItem(GLOBAL_ACCOUNTS_KEY, JSON.stringify(memoryGlobalAccounts));
+              localStorage.setItem(
+                GLOBAL_ACCOUNTS_KEY,
+                JSON.stringify(memoryGlobalAccounts)
+              );
             } catch (e) {}
           }
           const remoteRooms = await fbGet('rooms_meta');
@@ -2093,7 +2317,11 @@
                 const list = [];
                 Object.keys(rData.messages).forEach(function (mk) {
                   const m = rData.messages[mk];
-                  if (m && m.id && !isExpiredSevenDays(Number(m.createdAt || 0))) {
+                  if (
+                    m &&
+                    m.id &&
+                    !isExpiredSevenDays(Number(m.createdAt || 0))
+                  ) {
                     list.push(m);
                   }
                 });
@@ -2130,9 +2358,13 @@
           delete memoryRoomPresence[code];
           delete memoryRoomTyping[code];
           try {
-            localStorage.removeItem('maxfiy_chat_msgs_v17_' + safeRoomKey(code));
-            localStorage.removeItem('maxfiy_chat_presence_v17_' + safeRoomKey(code));
-            localStorage.removeItem('maxfiy_chat_typing_v17_' + safeRoomKey(code));
+            localStorage.removeItem('maxfiy_chat_msgs_v18_' + safeRoomKey(code));
+            localStorage.removeItem(
+              'maxfiy_chat_presence_v18_' + safeRoomKey(code)
+            );
+            localStorage.removeItem(
+              'maxfiy_chat_typing_v18_' + safeRoomKey(code)
+            );
           } catch (e) {}
           saveRoomsMap(roomsMap);
           broadcastEvent({ type: 'room_deleted', roomCode: code });
@@ -2151,7 +2383,8 @@
           adminRoomsList.innerHTML = '';
 
           if (codes.length === 0) {
-            adminTotalMemory.textContent = 'Jami xotira: 0 B · Xonalar: 0 ta';
+            adminTotalMemory.textContent =
+              'Jami xotira: 0 B · Xonalar: 0 ta';
             const emptyDiv = document.createElement('div');
             emptyDiv.className = 'hint-text';
             emptyDiv.textContent = 'Hozircha faol xonalar topilmadi.';
@@ -2201,7 +2434,8 @@
             delBtn.className = 'admin-room-del-btn';
             delBtn.textContent = 'O‘chirish';
             delBtn.addEventListener('click', async function () {
-              if (!confirm('"' + code + '" xonasini butunlay o‘chirasizmi?')) return;
+              if (!confirm('"' + code + '" xonasini butunlay o‘chirasizmi?'))
+                return;
               delBtn.disabled = true;
               delBtn.textContent = '...';
               await deleteRoomCompletelyAsAdmin(code);
@@ -2218,7 +2452,11 @@
           });
 
           adminTotalMemory.textContent =
-            'Jami xotira: ' + formatByteSize(totalBytes) + ' · Xonalar: ' + codes.length + ' ta';
+            'Jami xotira: ' +
+            formatByteSize(totalBytes) +
+            ' · Xonalar: ' +
+            codes.length +
+            ' ta';
         }
 
         function enterRoomAsAdminInspector(code, roomMeta) {
@@ -2226,7 +2464,10 @@
           roomClearEpoch++;
           currentSenderName = 'Admin_VVVVV';
           currentRoomCode = code;
-          currentRoomMaxUsers = Math.max(2, Number((roomMeta && roomMeta.maxUsers) || 10));
+          currentRoomMaxUsers = Math.max(
+            2,
+            Number((roomMeta && roomMeta.maxUsers) || 10)
+          );
           isCurrentRoomCreator = true;
           adminAuthBox.classList.remove('open');
           adminPanelBox.classList.remove('open');
@@ -2295,7 +2536,8 @@
           }
           adminAuthBox.classList.remove('open');
           adminPanelBox.classList.add('open');
-          authStatus.textContent = 'Admin tasdiqlandi! Barcha xonalar ro‘yxati yuklandi.';
+          authStatus.textContent =
+            'Admin tasdiqlandi! Barcha xonalar ro‘yxati yuklandi.';
           authStatus.className = 'status-msg ok';
           await renderAdminRoomsList();
         });
@@ -2330,18 +2572,21 @@
         }
 
         function countActiveRoomUsers(presenceMap, fallbackSelfName) {
-          return Object.keys(getActiveRoomParticipants(presenceMap, fallbackSelfName)).length;
+          return Object.keys(
+            getActiveRoomParticipants(presenceMap, fallbackSelfName)
+          ).length;
         }
 
         async function proceedNormalRoomJoin() {
           ensureDefaultRoom08();
-          const savedProfile = getSavedProfile() || {};
+          const savedProfile = pendingAuthProfile || getSavedProfile() || {};
           const rawAlias = (savedProfile.login || 'Anonim').trim();
           const aliasKey = normalizeText(rawAlias);
           const code = roomCodeInput.value.trim();
 
           if (!code) {
-            authStatus.textContent = 'Maxfiy xona kodini kiriting (masalan: 1, 01, 08).';
+            authStatus.textContent =
+              'Maxfiy xona kodini kiriting (masalan: 1, 01, 08).';
             authStatus.className = 'status-msg';
             return;
           }
@@ -2378,7 +2623,9 @@
               roomsMap[code].creatorId !== 'system_preset_08'
             ) {
               authStatus.textContent =
-                'Bu xona kodi ("' + code + '") allaqachon band! Boshqa kod yozing.';
+                'Bu xona kodi ("' +
+                code +
+                '") allaqachon band! Boshqa kod yozing.';
               authStatus.className = 'status-msg';
               return;
             }
@@ -2392,7 +2639,9 @@
           } else {
             if (!Object.prototype.hasOwnProperty.call(roomsMap, code)) {
               authStatus.textContent =
-                '"' + code + "\" kodli xona hali yaratilmagan. 'Maxfiy xona yaratish'ni bosing.";
+                '"' +
+                code +
+                "\" kodli xona hali yaratilmagan. 'Maxfiy xona yaratish'ni bosing.";
               authStatus.className = 'status-msg';
               return;
             }
@@ -2438,7 +2687,9 @@
           currentSenderName = rawAlias;
           currentRoomCode = code;
           currentRoomMaxUsers = maxCap;
-          isCurrentRoomCreator = !!(roomMeta && roomMeta.creatorId === currentOwnerId);
+          isCurrentRoomCreator = !!(
+            roomMeta && roomMeta.creatorId === currentOwnerId
+          );
           clearRoomBtn.style.display = 'inline-block';
           controlsBarVisible = false;
           roomControlsBar.classList.remove('visible');
@@ -2491,6 +2742,7 @@
             }
           }
           memoryProfile = null;
+          pendingAuthProfile = null;
           try {
             localStorage.removeItem(STORAGE_KEY);
           } catch (e) {}
@@ -2555,7 +2807,8 @@
 
         function updateOnlineBadge(presenceMap) {
           const count = countActiveRoomUsers(presenceMap, currentSenderName);
-          onlineCountBadge.textContent = 'ONLAYN: ' + count + '/' + currentRoomMaxUsers;
+          onlineCountBadge.textContent =
+            'ONLAYN: ' + count + '/' + currentRoomMaxUsers;
         }
 
         function getOtherParticipantsList() {
@@ -2564,7 +2817,8 @@
           const selfKey = normalizeText(currentSenderName);
           const peers = [];
           Object.keys(activeByKey).forEach(function (sk) {
-            if (sk && sk !== selfKey) peers.push({ key: sk, name: activeByKey[sk] });
+            if (sk && sk !== selfKey)
+              peers.push({ key: sk, name: activeByKey[sk] });
           });
           const tMap = getLocalRoomTyping(currentRoomCode);
           Object.keys(tMap).forEach(function (sk) {
@@ -2596,12 +2850,17 @@
           refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
         }
 
-        bindMultiTap(document.getElementById('activeRoomInfo'), 7, 1100, function (e) {
-          e.preventDefault();
-          controlsBarVisible = !controlsBarVisible;
-          clearRoomBtn.style.display = 'inline-block';
-          roomControlsBar.classList.toggle('visible', controlsBarVisible);
-        });
+        bindMultiTap(
+          document.getElementById('activeRoomInfo'),
+          7,
+          1100,
+          function (e) {
+            e.preventDefault();
+            controlsBarVisible = !controlsBarVisible;
+            clearRoomBtn.style.display = 'inline-block';
+            roomControlsBar.classList.toggle('visible', controlsBarVisible);
+          }
+        );
 
         closeLiveWatcherBtn.addEventListener('click', function (e) {
           e.stopPropagation();
@@ -2649,7 +2908,8 @@
           if (peers.length === 0) {
             const emptyEl = document.createElement('div');
             emptyEl.className = 'live-spy-text live-spy-idle';
-            emptyEl.textContent = 'Xonada boshqa foydalanuvchi hozircha ko‘rinmayapti...';
+            emptyEl.textContent =
+              'Xonada boshqa foydalanuvchi hozircha ko‘rinmayapti...';
             livePeerStream.appendChild(emptyEl);
             return;
           }
@@ -2674,7 +2934,8 @@
               nameEl.textContent = peer.name;
               const textEl = document.createElement('div');
               const info = typingMap && typingMap[peer.key];
-              const isFresh = info && Date.now() - (info.updatedAt || 0) < 15000;
+              const isFresh =
+                info && Date.now() - (info.updatedAt || 0) < 15000;
               if (isFresh && info.draft && info.draft.length > 0) {
                 textEl.className = 'live-spy-text';
                 textEl.textContent = info.draft;
@@ -2690,7 +2951,8 @@
           if (livePeerStream.children.length === 0) {
             const pickHint = document.createElement('div');
             pickHint.className = 'live-spy-text live-spy-idle';
-            pickHint.textContent = 'Kuzatish uchun yuqoridagi ismlardan birini tanlang.';
+            pickHint.textContent =
+              'Kuzatish uchun yuqoridagi ismlardan birini tanlang.';
             livePeerStream.appendChild(pickHint);
           }
         }
@@ -2727,7 +2989,10 @@
           svg.setAttribute('stroke-linecap', 'round');
           svg.setAttribute('stroke-linejoin', 'round');
           const eyePath = document.createElementNS(svgNS, 'path');
-          eyePath.setAttribute('d', 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z');
+          eyePath.setAttribute(
+            'd',
+            'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z'
+          );
           svg.appendChild(eyePath);
           const pupil = document.createElementNS(svgNS, 'circle');
           pupil.setAttribute('class', 'pupil');
@@ -2777,7 +3042,9 @@
           const bubble = row.querySelector('.message-bubble');
           if (!eyeBtn) return;
           const hasAnySeen =
-            seenByMap && typeof seenByMap === 'object' && Object.keys(seenByMap).length > 0;
+            seenByMap &&
+            typeof seenByMap === 'object' &&
+            Object.keys(seenByMap).length > 0;
           if (hasAnySeen && !eyeBtn.classList.contains('seen')) {
             eyeBtn.classList.add('seen');
             eyeBtn.replaceChildren(buildEyeSvg(true));
@@ -2796,7 +3063,9 @@
             return;
           }
           renderedMessageIds[msgObj.id] = true;
-          const isOwn = normalizeText(msgObj.sender || '') === normalizeText(currentSenderName);
+          const isOwn =
+            normalizeText(msgObj.sender || '') ===
+            normalizeText(currentSenderName);
           const senderKey = normalizeText(msgObj.sender || 'anonim');
           const row = document.createElement('div');
           row.className = 'msg-row ' + (isOwn ? 'own' : 'other');
@@ -2906,7 +3175,8 @@
             const interval = setInterval(function () {
               left--;
               if (left > 0) {
-                if (timerSpan) timerSpan.textContent = 'O‘chishiga: ' + left + 's';
+                if (timerSpan)
+                  timerSpan.textContent = 'O‘chishiga: ' + left + 's';
               } else {
                 clearInterval(interval);
                 removeMessageById(msgObj.id);
@@ -3075,7 +3345,10 @@
           typingMap,
           snapshotEpoch
         ) {
-          if (typeof snapshotEpoch === 'number' && snapshotEpoch !== roomClearEpoch) {
+          if (
+            typeof snapshotEpoch === 'number' &&
+            snapshotEpoch !== roomClearEpoch
+          ) {
             return;
           }
           purgeExpiredLocalAndRemoteData();
@@ -3179,7 +3452,8 @@
               ) {
                 subHeader.textContent = '[LOGIN // PAROL ACCESS]';
                 startSequence();
-                authStatus.textContent = 'Bu xona administrator tomonidan o‘chirildi.';
+                authStatus.textContent =
+                  'Bu xona administrator tomonidan o‘chirildi.';
                 authStatus.className = 'status-msg';
               }
             } else if (
@@ -3208,12 +3482,16 @@
                 }
                 saveLocalRoomMessages(currentRoomCode, list);
               } else if (data.type === 'message_deleted' && data.msgId) {
-                const row = messagesDiv.querySelector('[data-msg-id="' + data.msgId + '"]');
+                const row = messagesDiv.querySelector(
+                  '[data-msg-id="' + data.msgId + '"]'
+                );
                 if (row) row.remove();
                 delete renderedMessageIds[data.msgId];
-                const filtered = getLocalRoomMessages(currentRoomCode).filter(function (m) {
-                  return m.id !== data.msgId;
-                });
+                const filtered = getLocalRoomMessages(currentRoomCode).filter(
+                  function (m) {
+                    return m.id !== data.msgId;
+                  }
+                );
                 saveLocalRoomMessages(currentRoomCode, filtered);
               } else if (data.type === 'typing_update' && data.senderKey) {
                 const tMap = Object.assign({}, getLocalRoomTyping(currentRoomCode));
@@ -3221,7 +3499,10 @@
                 saveLocalRoomTyping(currentRoomCode, tMap);
                 refreshWatchedSpyBoxes(tMap);
               } else if (data.type === 'presence_update' && data.sessionId) {
-                const pMap = Object.assign({}, getLocalRoomPresence(currentRoomCode));
+                const pMap = Object.assign(
+                  {},
+                  getLocalRoomPresence(currentRoomCode)
+                );
                 pMap[data.sessionId] = data.entry;
                 saveLocalRoomPresence(currentRoomCode, pMap);
                 updateOnlineBadge(pMap);
@@ -3244,7 +3525,9 @@
           saveLocalRoomMessages(currentRoomCode, []);
           broadcastEvent({ type: 'room_cleared', roomCode: currentRoomCode });
           if (hasFirebase()) {
-            await fbDelete('rooms_data/' + safeRoomKey(currentRoomCode) + '/messages');
+            await fbDelete(
+              'rooms_data/' + safeRoomKey(currentRoomCode) + '/messages'
+            );
           }
         });
 
@@ -3274,7 +3557,9 @@
           }
           const reader = new FileReader();
           reader.onload = function (e) {
-            publishMessageToRoom('image', e.target.result, { viewCountdownSeconds: 10 });
+            publishMessageToRoom('image', e.target.result, {
+              viewCountdownSeconds: 10,
+            });
           };
           reader.readAsDataURL(file);
           imageInput.value = '';
@@ -3293,7 +3578,9 @@
           }
           const reader = new FileReader();
           reader.onload = function (e) {
-            publishMessageToRoom('video', e.target.result, { deleteOnVideoEnd: true });
+            publishMessageToRoom('video', e.target.result, {
+              deleteOnVideoEnd: true,
+            });
           };
           reader.readAsDataURL(file);
           videoInput.value = '';
@@ -3305,7 +3592,9 @@
         voiceBtn.addEventListener('click', async function () {
           if (!isRecording) {
             try {
-              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              const stream = await navigator.mediaDevices.getUserMedia({
+                audio: true,
+              });
               mediaRecorder = new MediaRecorder(stream);
               audioChunks = [];
               mediaRecorder.ondataavailable = function (e) {
@@ -3315,7 +3604,9 @@
                 const blob = new Blob(audioChunks, { type: 'audio/webm' });
                 if (blob.size > MAX_MEDIA_BYTES) {
                   alert('Ovozli xabar hajmi 99 MB dan oshmasligi kerak!');
-                  stream.getTracks().forEach(function (track) { track.stop(); });
+                  stream.getTracks().forEach(function (track) {
+                    track.stop();
+                  });
                   return;
                 }
                 const reader = new FileReader();
@@ -3323,7 +3614,9 @@
                   publishMessageToRoom('audio', e.target.result, {});
                 };
                 reader.readAsDataURL(blob);
-                stream.getTracks().forEach(function (track) { track.stop(); });
+                stream.getTracks().forEach(function (track) {
+                  track.stop();
+                });
               };
               mediaRecorder.start();
               isRecording = true;
