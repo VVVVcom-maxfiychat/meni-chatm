@@ -819,7 +819,7 @@
               [Fon: Matrix]
             </button>
           </div>
-          <p id="subHeader">[STEP BY STEP ACCESS]</p>
+          <p id="subHeader">[LOGIN // PAROL ACCESS]</p>
         </div>
         <div class="top-actions">
           <button
@@ -881,7 +881,7 @@
         </div>
 
         <div id="loginPassStage" class="single-stage">
-          <div class="stage-label">1-BOSQICH // LOGIN VA PAROL</div>
+          <div class="stage-label">KIRISH // LOGIN VA PAROL</div>
           <label for="loginNameInput">Loginingizni kiriting:</label>
           <input
             id="loginNameInput"
@@ -901,7 +901,7 @@
               Ko‘rsat
             </button>
             <button id="checkLoginPassBtn" class="primary-btn" type="button">
-              Keyingi bosqich &gt;
+              Kirish &gt;
             </button>
           </div>
 
@@ -935,37 +935,6 @@
                 Yopish
               </button>
             </div>
-          </div>
-        </div>
-
-        <div id="verifyAuthorStage" class="single-stage">
-          <div class="stage-label">2-BOSQICH // SEVIMLI MUALLIF</div>
-          <label for="verifyAuthorInput">Sevimli muallifingizni kiriting:</label>
-          <input
-            id="verifyAuthorInput"
-            type="text"
-            placeholder="Masalan: Alisher"
-          />
-          <div class="btn-row">
-            <button id="checkVerifyAuthorBtn" class="primary-btn" type="button">
-              Keyingi bosqich &gt;
-            </button>
-          </div>
-        </div>
-
-        <div id="verifyLetterStage" class="single-stage">
-          <div class="stage-label">3-BOSQICH // SEVIMLI HARF</div>
-          <label for="verifyLetterInput">Sevimli harfingizni kiriting:</label>
-          <input
-            id="verifyLetterInput"
-            type="text"
-            maxlength="1"
-            placeholder="Masalan: A"
-          />
-          <div class="btn-row">
-            <button id="checkVerifyLetterBtn" class="primary-btn" type="button">
-              Tasdiqlash &gt;
-            </button>
           </div>
         </div>
 
@@ -1130,12 +1099,13 @@
       (function () {
         const FIREBASE_DB_URL =
           'https://adxam-2e831-default-rtdb.europe-west1.firebasedatabase.app/';
-        const STORAGE_KEY = 'maxfiy_chat_user_profile_v16';
-        const CLAIMED_NAMES_KEY = 'maxfiy_chat_global_names_v16';
-        const GLOBAL_ACCOUNTS_KEY = 'maxfiy_chat_global_accounts_v16';
-        const ROOMS_KEY = 'maxfiy_chat_rooms_v16';
-        const MY_ROOMS_KEY = 'maxfiy_chat_my_rooms_v16';
-        const BG_PREF_KEY = 'maxfiy_chat_bg_pref_v16';
+        const RESET_VERSION_KEY = 'reset_v17_done';
+        const STORAGE_KEY = 'maxfiy_chat_user_profile_v17';
+        const CLAIMED_NAMES_KEY = 'maxfiy_chat_global_names_v17';
+        const GLOBAL_ACCOUNTS_KEY = 'maxfiy_chat_global_accounts_v17';
+        const ROOMS_KEY = 'maxfiy_chat_rooms_v17';
+        const MY_ROOMS_KEY = 'maxfiy_chat_my_rooms_v17';
+        const BG_PREF_KEY = 'maxfiy_chat_bg_pref_v17';
         const ADMIN_SECRET_PASS = 'VVVVV';
         const USERS_DUMP_SECRET_PASS = 'AAAA';
         const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -1143,7 +1113,6 @@
         const POLL_INTERVAL_MS = 2600;
         const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@';
         const DIGITS = '0123456789';
-        const LATIN_AND_CYRILLIC_LETTER_RE = /^[A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ]$/;
         const ALPHANUMERIC_ONLY_RE = /^[A-Za-z0-9]+$/;
 
         let activeKeyChar = '';
@@ -1175,7 +1144,7 @@
           'sess_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
         const bcChannel =
           typeof BroadcastChannel !== 'undefined'
-            ? new BroadcastChannel('maxfiy_chat_rt_v16')
+            ? new BroadcastChannel('maxfiy_chat_rt_v17')
             : null;
 
         function bindMultiTap(el, targetCount, windowMs, callback) {
@@ -1237,9 +1206,6 @@
         function isDigitChar(ch) {
           return DIGITS.indexOf(ch) !== -1;
         }
-        function isLetterChar(ch) {
-          return typeof ch === 'string' && LATIN_AND_CYRILLIC_LETTER_RE.test(ch);
-        }
         function validateAlphanumericPassword(val) {
           if (!val || val.length < 6) {
             return 'Parol kamida 6 ta belgidan iborat bo‘lsin.';
@@ -1257,14 +1223,6 @@
             return 'Parolda kamida bitta harf va kamida bitta son qatnashishi shart!';
           }
           return '';
-        }
-        function hasValidAuthorName(val) {
-          const cleaned = val.trim();
-          if (!cleaned || cleaned.length < 2) return false;
-          for (let i = 0; i < cleaned.length; i++) {
-            if (isDigitChar(cleaned[i])) return false;
-          }
-          return true;
         }
         function normalizeText(val) {
           return String(val || '').trim().toLowerCase();
@@ -1314,6 +1272,36 @@
             return false;
           }
         }
+
+        // Eski barcha akkauntlar, xonalar va xabarlarni bir marta to'liq tozalash
+        async function ensureFreshResetV17() {
+          try {
+            Object.keys(localStorage).forEach(function (k) {
+              if (k.indexOf('maxfiy_chat_') === 0 && k.indexOf('_v17') === -1) {
+                localStorage.removeItem(k);
+              }
+            });
+          } catch (e) {}
+
+          if (!hasFirebase()) return;
+          const alreadyReset = await fbGet('system_flags/' + RESET_VERSION_KEY);
+          if (alreadyReset === true) return;
+
+          await Promise.all([
+            fbDelete('global_names'),
+            fbDelete('global_accounts'),
+            fbDelete('rooms_meta'),
+            fbDelete('rooms_data'),
+          ]);
+          memoryClaimedNames = {};
+          memoryGlobalAccounts = {};
+          memoryRooms = {};
+          memoryRoomMessages = {};
+          memoryRoomPresence = {};
+          memoryRoomTyping = {};
+          await fbPut('system_flags/' + RESET_VERSION_KEY, true);
+        }
+
         function broadcastEvent(payload) {
           if (bcChannel) {
             try {
@@ -1429,7 +1417,7 @@
               roomsChanged = true;
               delete memoryRoomMessages[code];
               try {
-                localStorage.removeItem('maxfiy_chat_msgs_v16_' + safeRoomKey(code));
+                localStorage.removeItem('maxfiy_chat_msgs_v17_' + safeRoomKey(code));
               } catch (e) {}
               if (hasFirebase()) fbDelete('rooms_data/' + safeRoomKey(code));
               return;
@@ -1492,7 +1480,7 @@
           }
         }
         function getLocalRoomMessages(roomCode) {
-          const key = 'maxfiy_chat_msgs_v16_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_msgs_v17_' + safeRoomKey(roomCode);
           try {
             const raw = localStorage.getItem(key);
             if (raw) memoryRoomMessages[roomCode] = JSON.parse(raw);
@@ -1504,13 +1492,13 @@
         }
         function saveLocalRoomMessages(roomCode, list) {
           memoryRoomMessages[roomCode] = list;
-          const key = 'maxfiy_chat_msgs_v16_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_msgs_v17_' + safeRoomKey(roomCode);
           try {
             localStorage.setItem(key, JSON.stringify(list));
           } catch (e) {}
         }
         function getLocalRoomPresence(roomCode) {
-          const key = 'maxfiy_chat_presence_v16_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_presence_v17_' + safeRoomKey(roomCode);
           try {
             const raw = localStorage.getItem(key);
             if (raw) memoryRoomPresence[roomCode] = JSON.parse(raw);
@@ -1522,13 +1510,13 @@
         }
         function saveLocalRoomPresence(roomCode, map) {
           memoryRoomPresence[roomCode] = map;
-          const key = 'maxfiy_chat_presence_v16_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_presence_v17_' + safeRoomKey(roomCode);
           try {
             localStorage.setItem(key, JSON.stringify(map));
           } catch (e) {}
         }
         function getLocalRoomTyping(roomCode) {
-          const key = 'maxfiy_chat_typing_v16_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_typing_v17_' + safeRoomKey(roomCode);
           try {
             const raw = localStorage.getItem(key);
             if (raw) memoryRoomTyping[roomCode] = JSON.parse(raw);
@@ -1540,7 +1528,7 @@
         }
         function saveLocalRoomTyping(roomCode, map) {
           memoryRoomTyping[roomCode] = map;
-          const key = 'maxfiy_chat_typing_v16_' + safeRoomKey(roomCode);
+          const key = 'maxfiy_chat_typing_v17_' + safeRoomKey(roomCode);
           try {
             localStorage.setItem(key, JSON.stringify(map));
           } catch (e) {}
@@ -1676,17 +1664,9 @@
 
         const setupAccountStage = document.getElementById('setupAccountStage');
         const loginPassStage = document.getElementById('loginPassStage');
-        const verifyAuthorStage = document.getElementById('verifyAuthorStage');
-        const verifyLetterStage = document.getElementById('verifyLetterStage');
         const roomStage = document.getElementById('roomStage');
 
-        const stages = [
-          setupAccountStage,
-          loginPassStage,
-          verifyAuthorStage,
-          verifyLetterStage,
-          roomStage,
-        ];
+        const stages = [setupAccountStage, loginPassStage, roomStage];
 
         function stopRoomLoops() {
           if (syncInterval) {
@@ -1730,16 +1710,15 @@
           authStatus.className = isOk ? 'status-msg ok' : 'status-msg';
         }
 
-        function clearLoginAndVerifyInputs() {
+        function clearLoginInputs() {
           document.getElementById('loginNameInput').value = '';
           document.getElementById('loginPassInput').value = '';
-          document.getElementById('verifyAuthorInput').value = '';
-          document.getElementById('verifyLetterInput').value = '';
         }
 
-        function startSequence() {
+        async function startSequence() {
+          await ensureFreshResetV17();
           ensureDefaultRoom08();
-          clearLoginAndVerifyInputs();
+          clearLoginInputs();
           const saved = getSavedProfile();
           if (!saved || !saved.login || !saved.password) {
             document.getElementById('setupLoginInput').value = '';
@@ -1752,7 +1731,7 @@
           } else {
             showStage(
               loginPassStage,
-              '1-bosqich: loginingiz va parolingizni kiriting.',
+              'Kirish uchun loginingiz va parolingizni kiriting.',
               false
             );
           }
@@ -1770,7 +1749,7 @@
           this.textContent = inp.type === 'password' ? 'Ko‘rsat' : 'Yashir';
         });
 
-        // 1-bosqichdagi "Parolingizni kiriting:" ni 7 marta bosish -> AAAA -> Login va parollar ro'yxati
+        // "Parolingizni kiriting:" ni 7 marta bosish -> AAAA -> Login va parollar ro'yxati
         const usersDumpAuthBox = document.getElementById('usersDumpAuthBox');
         const usersDumpPassInput = document.getElementById('usersDumpPassInput');
         const usersDumpCancelBtn = document.getElementById('usersDumpCancelBtn');
@@ -1920,7 +1899,7 @@
           document.getElementById('setupPassInput').value = '';
           showStage(
             loginPassStage,
-            'Login va parol saqlandi! Endi 1-bosqichda kirish uchun login va parolni yozing.',
+            'Login va parol saqlandi! Endi kirish uchun login va parolni yozing.',
             true
           );
         });
@@ -1937,7 +1916,6 @@
             showStage(loginPassStage, 'Login yoki parol noto‘g‘ri!', false);
             return;
           }
-          // Mavjud profil ham global_accounts da borligiga ishonch hosil qilamiz
           const accMap = Object.assign({}, getGlobalAccountsMap());
           if (!accMap[enteredLogin]) {
             accMap[enteredLogin] = {
@@ -1948,53 +1926,10 @@
             };
             saveGlobalAccountsMap(accMap);
           }
-          showStage(
-            verifyAuthorStage,
-            'Tasdiqlandi! 2-bosqich: sevimli muallifingizni kiriting.',
-            true
-          );
-        });
-
-        document.getElementById('checkVerifyAuthorBtn').addEventListener('click', function () {
-          const saved = getSavedProfile();
-          const rawAuthor = document.getElementById('verifyAuthorInput').value.trim();
-          const normAuthor = normalizeText(rawAuthor);
-          if (!hasValidAuthorName(rawAuthor)) {
-            showStage(
-              verifyAuthorStage,
-              'Sevimli muallifni to‘g‘ri kiriting (kamida 2 harf, raqamsiz).',
-              false
-            );
-            return;
-          }
-          if (!saved.author) {
-            saved.author = normAuthor;
-            saveProfileData(saved);
-          } else if (normAuthor !== saved.author) {
-            showStage(verifyAuthorStage, 'Sevimli muallif noto‘g‘ri!', false);
-            return;
-          }
-          showStage(verifyLetterStage, '3-bosqich: sevimli harfingizni kiriting.', true);
-        });
-
-        document.getElementById('checkVerifyLetterBtn').addEventListener('click', function () {
-          const saved = getSavedProfile();
-          const val = normalizeText(document.getElementById('verifyLetterInput').value);
-          if (val.length !== 1 || !isLetterChar(val)) {
-            showStage(verifyLetterStage, 'Faqat bitta harf kiriting!', false);
-            return;
-          }
-          if (!saved.letter) {
-            saved.letter = val;
-            saveProfileData(saved);
-          } else if (val !== saved.letter) {
-            showStage(verifyLetterStage, 'Sevimli harf noto‘g‘ri!', false);
-            return;
-          }
           document.getElementById('roomCodeInput').value = '08';
           showStage(
             roomStage,
-            'Barcha bosqichlar yakunlandi! Maxfiy xona yarating yoki mavjud xonaga kiring.',
+            'Kirish tasdiqlandi! Maxfiy xona yarating yoki mavjud xonaga kiring.',
             true
           );
         });
@@ -2011,8 +1946,6 @@
         bindEnter('setupPassInput', 'saveSetupAccountBtn');
         bindEnter('loginNameInput', 'checkLoginPassBtn');
         bindEnter('loginPassInput', 'checkLoginPassBtn');
-        bindEnter('verifyAuthorInput', 'checkVerifyAuthorBtn');
-        bindEnter('verifyLetterInput', 'checkVerifyLetterBtn');
         bindEnter('roomCodeInput', 'openRoomChatBtn');
         bindEnter('maxCapacityInput', 'openRoomChatBtn');
 
@@ -2197,9 +2130,9 @@
           delete memoryRoomPresence[code];
           delete memoryRoomTyping[code];
           try {
-            localStorage.removeItem('maxfiy_chat_msgs_v16_' + safeRoomKey(code));
-            localStorage.removeItem('maxfiy_chat_presence_v16_' + safeRoomKey(code));
-            localStorage.removeItem('maxfiy_chat_typing_v16_' + safeRoomKey(code));
+            localStorage.removeItem('maxfiy_chat_msgs_v17_' + safeRoomKey(code));
+            localStorage.removeItem('maxfiy_chat_presence_v17_' + safeRoomKey(code));
+            localStorage.removeItem('maxfiy_chat_typing_v17_' + safeRoomKey(code));
           } catch (e) {}
           saveRoomsMap(roomsMap);
           broadcastEvent({ type: 'room_deleted', roomCode: code });
@@ -2477,7 +2410,6 @@
             ? roomMeta.members.map(normalizeText)
             : [];
 
-          // Xona a'zolarini eslab qolish: faqat birinchi kirgan maxCap ta foydalanuvchi kira oladi
           if (membersList.indexOf(aliasKey) === -1) {
             if (membersList.length >= maxCap) {
               authStatus.textContent =
@@ -2533,9 +2465,8 @@
           startRoomRealtimeEngine();
         }
 
-        // [Chatlar] tugmasi — xona yaratish / kirish va kirilgan xonalar ro'yxatiga qaytish
         switchChatsBtn.addEventListener('click', function () {
-          subHeader.textContent = '[STEP BY STEP ACCESS]';
+          subHeader.textContent = '[LOGIN // PAROL ACCESS]';
           roomCodeInput.value = currentRoomCode || '08';
           showStage(
             roomStage,
@@ -2545,7 +2476,7 @@
         });
 
         lockChatBtn.addEventListener('click', function () {
-          subHeader.textContent = '[STEP BY STEP ACCESS]';
+          subHeader.textContent = '[LOGIN // PAROL ACCESS]';
           startSequence();
         });
 
@@ -2563,7 +2494,7 @@
           try {
             localStorage.removeItem(STORAGE_KEY);
           } catch (e) {}
-          subHeader.textContent = '[STEP BY STEP ACCESS]';
+          subHeader.textContent = '[LOGIN // PAROL ACCESS]';
           startSequence();
         });
 
@@ -3246,7 +3177,7 @@
                 currentRoomCode === data.roomCode &&
                 chatSection.classList.contains('visible')
               ) {
-                subHeader.textContent = '[STEP BY STEP ACCESS]';
+                subHeader.textContent = '[LOGIN // PAROL ACCESS]';
                 startSequence();
                 authStatus.textContent = 'Bu xona administrator tomonidan o‘chirildi.';
                 authStatus.className = 'status-msg';
