@@ -1,0 +1,3416 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Maxfiy Chat // Terminal</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: 'Courier New', Consolas, monospace;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      input[type='text'],
+      input[type='password'],
+      input[type='number'] {
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      body {
+        background-color: #020503;
+        color: #00ff66;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 16px;
+        overflow-x: hidden;
+      }
+      body.auth-mode {
+        background-color: #050506;
+        background-image: radial-gradient(
+            circle at 18% 12%,
+            rgba(255, 255, 255, 0.08),
+            transparent 36%
+          ),
+          radial-gradient(
+            circle at 82% 88%,
+            rgba(255, 255, 255, 0.07),
+            transparent 40%
+          ),
+          linear-gradient(160deg, #0b0c0e 0%, #050506 55%, #090a0c 100%);
+      }
+      body.solid-black-bg {
+        background-color: #000000 !important;
+        background-image: none !important;
+      }
+      body.solid-black-bg #matrixCanvas,
+      body.solid-black-bg #innerMatrixCanvas {
+        opacity: 0 !important;
+      }
+      #matrixCanvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+      body.auth-mode #matrixCanvas {
+        opacity: 0.14;
+      }
+      .panel-box {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 520px;
+        background-color: rgba(8, 10, 12, 0.92);
+        border: 1px solid #00ff66;
+        border-radius: 12px;
+        padding: 18px;
+        box-shadow: 0 0 28px rgba(0, 255, 102, 0.28);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: filter 0.2s ease, opacity 0.2s ease;
+      }
+      body.auth-mode .panel-box {
+        background-color: rgba(7, 8, 10, 0.88);
+        border-color: #22c55e;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85),
+          0 0 22px rgba(0, 255, 102, 0.18);
+      }
+      body.shield-active .panel-box {
+        filter: blur(14px);
+        opacity: 0.35;
+      }
+      #shieldOverlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        background: rgba(2, 6, 4, 0.75);
+        color: #00ff66;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 20px;
+        font-size: 15px;
+        letter-spacing: 1px;
+      }
+      body.shield-active #shieldOverlay {
+        display: flex;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .header h1 {
+        font-size: 20px;
+        color: #00ff66;
+        text-shadow: 0 0 8px rgba(0, 255, 102, 0.7);
+      }
+      .header p {
+        font-size: 12px;
+        color: #86efac;
+        margin-top: 4px;
+      }
+      .top-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .mini-btn {
+        padding: 6px 9px;
+        border-radius: 6px;
+        border: 1px solid #27302a;
+        background-color: rgba(10, 12, 14, 0.85);
+        color: #d1fae5;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .mini-btn:hover {
+        border-color: #00ff66;
+        color: #00ff66;
+      }
+      .mini-btn.danger-btn:hover {
+        border-color: #ef4444;
+        color: #fca5a5;
+      }
+      #authSection {
+        display: block;
+      }
+      .single-stage {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        border: 1px solid rgba(134, 239, 172, 0.28);
+        border-radius: 8px;
+        background: rgba(8, 10, 12, 0.78);
+      }
+      .single-stage.active {
+        display: flex;
+      }
+      .stage-label {
+        font-size: 12px;
+        color: #4ade80;
+        font-weight: bold;
+      }
+      .single-stage label {
+        font-size: 13px;
+        color: #f3f4f6;
+      }
+      .secret-tap-label {
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .hint-text {
+        font-size: 11px;
+        color: #9ca3af;
+        line-height: 1.4;
+      }
+      input[type='text'],
+      input[type='password'],
+      input[type='number'] {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 6px;
+        border: 1px solid #2d3748;
+        background-color: rgba(5, 7, 9, 0.9);
+        color: #00ff66;
+        font-size: 14px;
+        outline: none;
+      }
+      input[type='text']:focus,
+      input[type='password']:focus,
+      input[type='number']:focus {
+        border-color: #00ff66;
+      }
+      #maxCapacityGroup {
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #maxCapacityGroup.visible {
+        display: flex;
+      }
+      .btn-row {
+        display: flex;
+        gap: 8px;
+      }
+      .sub-btn {
+        padding: 9px 12px;
+        border-radius: 6px;
+        border: 1px solid #374151;
+        background-color: rgba(10, 12, 14, 0.9);
+        color: #e5e7eb;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .sub-btn:hover {
+        border-color: #00ff66;
+        color: #00ff66;
+      }
+      .primary-btn {
+        flex: 1;
+        padding: 10px 14px;
+        border-radius: 6px;
+        border: 1px solid #00ff66;
+        background-color: #00ff66;
+        color: #030704;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 13px;
+      }
+      .choice-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .choice-btn {
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #374151;
+        background-color: rgba(10, 12, 14, 0.9);
+        color: #f3f4f6;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 12px;
+        text-align: center;
+      }
+      .choice-btn.selected {
+        border-color: #00ff66;
+        background-color: rgba(0, 255, 102, 0.16);
+        color: #00ff66;
+      }
+      .my-rooms-box {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        background: rgba(2, 10, 6, 0.8);
+      }
+      .my-rooms-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .my-room-chip {
+        padding: 6px 10px;
+        border-radius: 5px;
+        border: 1px solid #15803d;
+        background: rgba(0, 255, 102, 0.08);
+        color: #dcfce7;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .my-room-chip:hover {
+        border-color: #00ff66;
+        background: rgba(0, 255, 102, 0.22);
+        color: #ffffff;
+      }
+      .status-msg {
+        min-height: 16px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: #f87171;
+      }
+      .status-msg.ok {
+        color: #4ade80;
+      }
+      .admin-modal-box {
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid #38bdf8;
+        border-radius: 8px;
+        background: rgba(4, 18, 28, 0.92);
+      }
+      .admin-modal-box.open {
+        display: flex;
+      }
+      .admin-total-bar {
+        font-size: 11px;
+        color: #7dd3fc;
+        padding: 5px 8px;
+        border-radius: 5px;
+        background: rgba(2, 12, 20, 0.75);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+      }
+      .admin-rooms-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 240px;
+        overflow-y: auto;
+      }
+      .admin-room-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        background: rgba(2, 12, 20, 0.85);
+        font-size: 12px;
+        flex-wrap: wrap;
+      }
+      .admin-room-details {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        color: #e0f2fe;
+      }
+      .admin-room-sub {
+        font-size: 11px;
+        color: #7dd3fc;
+      }
+      .admin-room-actions {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .admin-room-open-btn {
+        padding: 5px 9px;
+        border-radius: 5px;
+        border: 1px solid #38bdf8;
+        background: rgba(56, 189, 248, 0.18);
+        color: #e0f2fe;
+        font-weight: bold;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .admin-room-del-btn {
+        padding: 5px 9px;
+        border-radius: 5px;
+        border: 1px solid rgba(239, 68, 68, 0.75);
+        background: rgba(239, 68, 68, 0.18);
+        color: #fca5a5;
+        font-weight: bold;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .admin-room-del-btn:hover {
+        background: rgba(239, 68, 68, 0.32);
+      }
+      #chatSection {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #chatSection.visible {
+        display: flex;
+      }
+      .active-room-info {
+        font-size: 12px;
+        color: #86efac;
+        background: #020604;
+        border: 1px solid #15803d;
+        border-radius: 6px;
+        padding: 8px 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      .room-meta-clickable {
+        padding: 2px 4px;
+        border-radius: 4px;
+      }
+      .active-room-info:hover .room-meta-clickable {
+        background: rgba(74, 222, 128, 0.12);
+        color: #dcfce7;
+      }
+      .online-badge {
+        color: #00ff66;
+        font-weight: bold;
+        font-size: 11px;
+        background: rgba(0, 255, 102, 0.12);
+        border: 1px solid rgba(0, 255, 102, 0.35);
+        padding: 3px 7px;
+        border-radius: 4px;
+      }
+      .room-controls-bar {
+        display: none;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 11px;
+      }
+      .room-controls-bar.visible {
+        display: flex;
+      }
+      .destruct-select {
+        background: #020604;
+        color: #86efac;
+        border: 1px solid #15803d;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 11px;
+        outline: none;
+        cursor: pointer;
+      }
+      .destruct-select:focus {
+        border-color: #00ff66;
+      }
+      .clear-room-btn {
+        padding: 6px 10px;
+        border-radius: 6px;
+        border: 1px solid rgba(239, 68, 68, 0.65);
+        background: rgba(239, 68, 68, 0.12);
+        color: #fca5a5;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      .clear-room-btn:hover {
+        background: rgba(239, 68, 68, 0.24);
+        border-color: #ef4444;
+      }
+      .live-watcher-panel {
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        padding: 9px 11px;
+        border-radius: 6px;
+        border: 1px dashed #38bdf8;
+        background: rgba(4, 18, 28, 0.92);
+        color: #bae6fd;
+        font-size: 11px;
+      }
+      .live-watcher-panel.open {
+        display: flex;
+      }
+      .live-watcher-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 10px;
+        color: #7dd3fc;
+        font-weight: bold;
+      }
+      .live-watcher-close {
+        background: transparent;
+        border: none;
+        color: #fca5a5;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 12px;
+        padding: 0 3px;
+      }
+      .live-peers-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .live-peer-chip {
+        padding: 3px 8px;
+        border-radius: 4px;
+        border: 1px solid rgba(125, 211, 252, 0.35);
+        background: rgba(2, 12, 20, 0.85);
+        color: #e0f2fe;
+        font-size: 10px;
+        cursor: pointer;
+      }
+      .live-peer-chip.active {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.22);
+        color: #ffffff;
+        font-weight: bold;
+      }
+      .live-peer-stream {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .live-peer-item {
+        padding: 6px 8px;
+        border-radius: 4px;
+        background: rgba(2, 10, 16, 0.88);
+        border-left: 2px solid #38bdf8;
+      }
+      .live-peer-name {
+        font-size: 10px;
+        color: #7dd3fc;
+        font-weight: bold;
+        margin-bottom: 2px;
+      }
+      .live-spy-text {
+        color: #ffffff;
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .live-spy-idle {
+        color: #94a3b8;
+        font-style: italic;
+      }
+      .messages-wrapper {
+        position: relative;
+        height: 310px;
+        border-radius: 6px;
+        border: 1px solid #15803d;
+        background-color: #020604;
+        overflow: hidden;
+      }
+      #innerMatrixCanvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+      #messages {
+        position: relative;
+        z-index: 1;
+        height: 100%;
+        overflow-y: auto;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .msg-row {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        max-width: 85%;
+      }
+      .msg-row.own {
+        align-self: flex-end;
+        align-items: flex-end;
+      }
+      .msg-row.other {
+        align-self: flex-start;
+        align-items: flex-start;
+      }
+      .live-spy-box {
+        display: none;
+        margin-bottom: 5px;
+        padding: 7px 10px;
+        border-radius: 6px;
+        border: 1px dashed #38bdf8;
+        background: rgba(4, 18, 28, 0.95);
+        color: #bae6fd;
+        font-size: 11px;
+        max-width: 280px;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+        word-break: break-word;
+      }
+      .live-spy-box.open {
+        display: block;
+      }
+      .live-spy-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 10px;
+        color: #7dd3fc;
+        font-weight: bold;
+        margin-bottom: 3px;
+      }
+      .live-spy-close {
+        background: transparent;
+        border: none;
+        color: #fca5a5;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 12px;
+        padding: 0 3px;
+      }
+      .message-bubble {
+        background-color: rgba(2, 18, 9, 0.92);
+        border: 1px solid #00ff66;
+        color: #dcfce7;
+        padding: 8px 12px;
+        border-radius: 6px;
+        word-wrap: break-word;
+        font-size: 13px;
+        box-shadow: 0 0 8px rgba(0, 255, 102, 0.25);
+        width: 100%;
+        transition: transform 0.15s ease, border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .msg-row.own .message-bubble.holding-delete {
+        transform: scale(0.97);
+        border-color: #ef4444;
+        box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
+      }
+      .msg-row.other .message-bubble {
+        background-color: rgba(6, 20, 16, 0.92);
+        border-color: #22c55e;
+        box-shadow: 0 0 8px rgba(34, 197, 94, 0.2);
+      }
+      .own-delete-confirm {
+        display: none;
+        margin-top: 6px;
+        padding: 6px 8px;
+        border-radius: 5px;
+        border: 1px solid rgba(239, 68, 68, 0.7);
+        background: rgba(35, 8, 8, 0.95);
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: #fecaca;
+      }
+      .own-delete-confirm.open {
+        display: flex;
+      }
+      .own-del-yes {
+        padding: 3px 8px;
+        border-radius: 4px;
+        border: 1px solid #ef4444;
+        background: #ef4444;
+        color: #fff;
+        font-weight: bold;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .own-del-no {
+        padding: 3px 8px;
+        border-radius: 4px;
+        border: 1px solid #4b5563;
+        background: #111827;
+        color: #e5e7eb;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .msg-sender {
+        font-size: 11px;
+        color: #4ade80;
+        font-weight: bold;
+        margin-bottom: 4px;
+        cursor: pointer;
+        display: inline-block;
+        padding: 2px 5px;
+        border-radius: 4px;
+        touch-action: manipulation;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .msg-sender:hover {
+        background: rgba(74, 222, 128, 0.16);
+        color: #ffffff;
+      }
+      .message-bubble img,
+      .message-bubble video {
+        max-width: 100%;
+        max-height: 200px;
+        border-radius: 4px;
+        display: block;
+        transition: filter 0.25s ease;
+      }
+      .message-bubble.media-blurred img,
+      .message-bubble.media-blurred video {
+        filter: blur(16px);
+      }
+      .message-bubble audio {
+        max-width: 230px;
+        height: 36px;
+        display: block;
+      }
+      .msg-meta {
+        margin-top: 6px;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: #86efac;
+      }
+      .eye-btn {
+        background: #020a05;
+        border: 1px solid #15803d;
+        border-radius: 50%;
+        width: 26px;
+        height: 26px;
+        cursor: pointer;
+        color: #9ca3af;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        transition: transform 0.25s ease, border-color 0.25s ease,
+          color 0.25s ease, box-shadow 0.25s ease;
+      }
+      .eye-btn:hover {
+        transform: scale(1.08);
+        border-color: #4ade80;
+      }
+      .eye-btn.seen {
+        border-color: #00ff66;
+        color: #00ff66;
+        background: rgba(0, 255, 102, 0.14);
+        box-shadow: 0 0 10px rgba(0, 255, 102, 0.45);
+        animation: eyeOpenPop 0.38s ease;
+      }
+      .eye-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .eye-btn.seen .pupil {
+        animation: pupilPulse 1.6s ease-in-out infinite;
+        transform-origin: center;
+      }
+      @keyframes eyeOpenPop {
+        0% {
+          transform: scale(0.8);
+        }
+        60% {
+          transform: scale(1.22);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      @keyframes pupilPulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.25);
+        }
+      }
+      .timer-tag {
+        color: #f87171;
+      }
+      .media-row {
+        display: flex;
+        gap: 8px;
+      }
+      .icon-btn {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid #00ff66;
+        background-color: #020604;
+        color: #00ff66;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 12px;
+        text-align: center;
+      }
+      .icon-btn:hover {
+        background-color: rgba(0, 255, 102, 0.16);
+      }
+      .icon-btn.recording {
+        border-color: #ef4444;
+        background-color: rgba(239, 68, 68, 0.22);
+        color: #fca5a5;
+      }
+      .input-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .send-btn {
+        padding: 10px 16px;
+        border-radius: 6px;
+        border: 1px solid #00ff66;
+        background-color: #00ff66;
+        color: #030704;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body class="auth-mode" oncontextmenu="return false;">
+    <canvas id="matrixCanvas"></canvas>
+    <div id="shieldOverlay">[PRIVACY SHIELD ACTIVE // CHAT YASHIRILDI]</div>
+    <div class="panel-box">
+      <div class="header">
+        <div>
+          <div class="title-row">
+            <h1>&gt;_ MAXFIY CHAT</h1>
+            <button id="bgToggleBtn" class="mini-btn" type="button">
+              [Fon: Matrix]
+            </button>
+          </div>
+          <p id="subHeader">[STEP BY STEP ACCESS]</p>
+        </div>
+        <div class="top-actions">
+          <button
+            id="switchChatsBtn"
+            class="mini-btn"
+            type="button"
+            style="display: none"
+          >
+            [Chatlar]
+          </button>
+          <button
+            id="lockChatBtn"
+            class="mini-btn"
+            type="button"
+            style="display: none"
+          >
+            [Qulflash]
+          </button>
+          <button
+            id="resetProfileBtn"
+            class="mini-btn danger-btn"
+            type="button"
+          >
+            [Qayta yaratish]
+          </button>
+        </div>
+      </div>
+      <div id="authSection">
+        <div id="setupAccountStage" class="single-stage active">
+          <div class="stage-label">BIRINCHI KIRISH // LOGIN VA PAROL YARATISH</div>
+          <label for="setupLoginInput">O‘zingizga login (ism) tanlang:</label>
+          <input
+            id="setupLoginInput"
+            type="text"
+            maxlength="24"
+            placeholder="Masalan: Soyabon_07"
+          />
+          <label for="setupPassInput"
+            >Parol yarating (faqat harf va sonlardan iborat bo‘lsin):</label
+          >
+          <input
+            id="setupPassInput"
+            type="password"
+            placeholder="Masalan: Chat2026"
+          />
+          <div class="hint-text">
+            Login kamida 2 ta belgi bo‘lsin. Parol kamida 6 ta belgi, faqat harf
+            va sonlardan (0-9) iborat bo‘lsin (belgi va bo‘sh joysiz, kamida 1
+            harf va 1 son qatnashsin).
+          </div>
+          <div class="btn-row">
+            <button id="toggleSetupPassBtn" class="sub-btn" type="button">
+              Ko‘rsat
+            </button>
+            <button id="saveSetupAccountBtn" class="primary-btn" type="button">
+              Saqlash va davom etish &gt;
+            </button>
+          </div>
+        </div>
+
+        <div id="loginPassStage" class="single-stage">
+          <div class="stage-label">1-BOSQICH // LOGIN VA PAROL</div>
+          <label for="loginNameInput">Loginingizni kiriting:</label>
+          <input
+            id="loginNameInput"
+            type="text"
+            maxlength="24"
+            placeholder="Loginingiz..."
+          />
+          <label
+            id="loginPassSecretLabel"
+            class="secret-tap-label"
+            for="loginPassInput"
+            >Parolingizni kiriting:</label
+          >
+          <input id="loginPassInput" type="password" placeholder="Parol..." />
+          <div class="btn-row">
+            <button id="toggleLoginPassBtn" class="sub-btn" type="button">
+              Ko‘rsat
+            </button>
+            <button id="checkLoginPassBtn" class="primary-btn" type="button">
+              Keyingi bosqich &gt;
+            </button>
+          </div>
+
+          <div id="usersDumpAuthBox" class="admin-modal-box">
+            <div class="stage-label">MAXFIY REJIM // PAROL TASDIQLASH</div>
+            <input
+              id="usersDumpPassInput"
+              type="password"
+              placeholder="Parolni kiriting..."
+            />
+            <div class="btn-row">
+              <button id="usersDumpCancelBtn" class="sub-btn" type="button">
+                Bekor qilish
+              </button>
+              <button id="usersDumpConfirmBtn" class="primary-btn" type="button">
+                Ochish
+              </button>
+            </div>
+          </div>
+
+          <div id="usersDumpListBox" class="admin-modal-box">
+            <div class="stage-label">
+              RO‘YXATDAN O‘TGAN LOGIN VA PAROLLAR
+            </div>
+            <div id="usersDumpList" class="admin-rooms-list"></div>
+            <div class="btn-row">
+              <button id="usersDumpRefreshBtn" class="sub-btn" type="button">
+                Yangilash
+              </button>
+              <button id="usersDumpCloseBtn" class="sub-btn" type="button">
+                Yopish
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="verifyAuthorStage" class="single-stage">
+          <div class="stage-label">2-BOSQICH // SEVIMLI MUALLIF</div>
+          <label for="verifyAuthorInput">Sevimli muallifingizni kiriting:</label>
+          <input
+            id="verifyAuthorInput"
+            type="text"
+            placeholder="Masalan: Alisher"
+          />
+          <div class="btn-row">
+            <button id="checkVerifyAuthorBtn" class="primary-btn" type="button">
+              Keyingi bosqich &gt;
+            </button>
+          </div>
+        </div>
+
+        <div id="verifyLetterStage" class="single-stage">
+          <div class="stage-label">3-BOSQICH // SEVIMLI HARF</div>
+          <label for="verifyLetterInput">Sevimli harfingizni kiriting:</label>
+          <input
+            id="verifyLetterInput"
+            type="text"
+            maxlength="1"
+            placeholder="Masalan: A"
+          />
+          <div class="btn-row">
+            <button id="checkVerifyLetterBtn" class="primary-btn" type="button">
+              Tasdiqlash &gt;
+            </button>
+          </div>
+        </div>
+
+        <div id="roomStage" class="single-stage">
+          <div class="stage-label">MAXFIY XONA // YARATISH YOKI KIRISH</div>
+          <div class="choice-grid">
+            <button id="modeJoinBtn" class="choice-btn selected" type="button">
+              Maxfiy xonaga kirish
+            </button>
+            <button id="modeCreateBtn" class="choice-btn" type="button">
+              Maxfiy xona yaratish
+            </button>
+          </div>
+          <label for="roomCodeInput">Maxfiy xona kodi:</label>
+          <input
+            id="roomCodeInput"
+            type="text"
+            placeholder="Xona kodini kiriting (masalan: 1, 01, 08)..."
+          />
+          <div id="maxCapacityGroup">
+            <label for="maxCapacityInput"
+              >Xonaga nechta odam kirishi mumkin? (eng kami 2):</label
+            >
+            <input
+              id="maxCapacityInput"
+              type="number"
+              min="2"
+              max="500"
+              step="1"
+              value="2"
+              placeholder="Eng kami 2"
+            />
+            <div class="hint-text">
+              Xona sig‘imi eng kamida 2 kishi bo‘lishi shart. Birinchi kirgan
+              foydalanuvchilar nomlari eslab qolinadi va boshqa begona odam kira
+              olmaydi.
+            </div>
+          </div>
+          <div class="btn-row">
+            <button
+              id="genRoomCodeBtn"
+              class="sub-btn"
+              type="button"
+              style="display: none"
+            >
+              Yangi kod
+            </button>
+            <button id="openRoomChatBtn" class="primary-btn" type="button">
+              Chatga kirish
+            </button>
+          </div>
+          <div id="myRoomsContainer" class="my-rooms-box" style="display: none">
+            <div class="stage-label">SIZ KIRGAN XONALAR (TEZ ALMASHTIRISH):</div>
+            <div id="myRoomsList" class="my-rooms-list"></div>
+          </div>
+          <div id="adminAuthBox" class="admin-modal-box">
+            <div class="stage-label">ADMIN REJIMI // PAROL TASDIQLASH</div>
+            <input
+              id="adminPassInput"
+              type="password"
+              placeholder="Admin parolini kiriting..."
+            />
+            <div class="btn-row">
+              <button id="adminCancelBtn" class="sub-btn" type="button">
+                Bekor qilish
+              </button>
+              <button id="adminConfirmBtn" class="primary-btn" type="button">
+                Kirish
+              </button>
+            </div>
+          </div>
+          <div id="adminPanelBox" class="admin-modal-box">
+            <div class="stage-label">
+              ADMIN PANEL // BARCHA OCHILGAN XONALAR
+            </div>
+            <div id="adminTotalMemory" class="admin-total-bar">
+              Jami xotira: 0 B
+            </div>
+            <div id="adminRoomsList" class="admin-rooms-list"></div>
+            <div class="btn-row">
+              <button id="adminRefreshRoomsBtn" class="sub-btn" type="button">
+                Yangilash
+              </button>
+              <button id="adminClosePanelBtn" class="sub-btn" type="button">
+                Yopish
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="authStatus" class="status-msg ok">
+          Birinchi kirish: login va faqat harf-sonlardan iborat parol yarating.
+        </div>
+      </div>
+      <div id="chatSection">
+        <div id="activeRoomInfo" class="active-room-info">
+          <span id="roomMetaText" class="room-meta-clickable"></span>
+          <span id="onlineCountBadge" class="online-badge">ONLAYN: 1/2</span>
+        </div>
+        <div id="liveWatcherPanel" class="live-watcher-panel">
+          <div class="live-watcher-top">
+            <span>JONLI YOZUV // XONADAGI BOSHQA ISHTIROKCHILAR</span>
+            <button
+              id="closeLiveWatcherBtn"
+              class="live-watcher-close"
+              type="button"
+            >
+              x
+            </button>
+          </div>
+          <div id="livePeersList" class="live-peers-list"></div>
+          <div id="livePeerStream" class="live-peer-stream"></div>
+        </div>
+        <div id="roomControlsBar" class="room-controls-bar">
+          <label
+            for="autoDestructSelect"
+            class="hint-text"
+            style="display: flex; align-items: center; gap: 6px"
+          >
+            <span>Matn o‘chish vaqti:</span>
+            <select id="autoDestructSelect" class="destruct-select">
+              <option value="0">O‘chmaydi</option>
+              <option value="10">Ko‘rilgach 10s</option>
+              <option value="30">Ko‘rilgach 30s</option>
+            </select>
+          </label>
+          <button id="clearRoomBtn" class="clear-room-btn" type="button">
+            [Xonani tozalash]
+          </button>
+        </div>
+        <div class="messages-wrapper">
+          <canvas id="innerMatrixCanvas"></canvas>
+          <div id="messages"></div>
+        </div>
+        <div class="media-row">
+          <input
+            id="imageInput"
+            type="file"
+            accept="image/*"
+            style="display: none"
+          />
+          <input
+            id="videoInput"
+            type="file"
+            accept="video/*"
+            style="display: none"
+          />
+          <button id="imageBtn" class="icon-btn" type="button">[Rasm]</button>
+          <button id="videoBtn" class="icon-btn" type="button">[Video]</button>
+          <button id="voiceBtn" class="icon-btn" type="button">[Ovoz]</button>
+        </div>
+        <div class="input-row">
+          <input
+            id="messageInput"
+            type="text"
+            placeholder="Buyruq yoki xabar yozing..."
+          />
+          <button id="sendBtn" class="send-btn" type="button">Yuborish</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const FIREBASE_DB_URL =
+          'https://adxam-2e831-default-rtdb.europe-west1.firebasedatabase.app/';
+        const STORAGE_KEY = 'maxfiy_chat_user_profile_v16';
+        const CLAIMED_NAMES_KEY = 'maxfiy_chat_global_names_v16';
+        const GLOBAL_ACCOUNTS_KEY = 'maxfiy_chat_global_accounts_v16';
+        const ROOMS_KEY = 'maxfiy_chat_rooms_v16';
+        const MY_ROOMS_KEY = 'maxfiy_chat_my_rooms_v16';
+        const BG_PREF_KEY = 'maxfiy_chat_bg_pref_v16';
+        const ADMIN_SECRET_PASS = 'VVVVV';
+        const USERS_DUMP_SECRET_PASS = 'AAAA';
+        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+        const MAX_MEDIA_BYTES = 99 * 1024 * 1024;
+        const POLL_INTERVAL_MS = 2600;
+        const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ#$%&@';
+        const DIGITS = '0123456789';
+        const LATIN_AND_CYRILLIC_LETTER_RE = /^[A-Za-zА-Яа-яЁёЎўҚқҒғҲҳ]$/;
+        const ALPHANUMERIC_ONLY_RE = /^[A-Za-z0-9]+$/;
+
+        let activeKeyChar = '';
+        let activeKeyTimer = null;
+        let currentSenderName = 'Anonim';
+        let currentRoomCode = '';
+        let currentRoomMaxUsers = 2;
+        let isCurrentRoomCreator = false;
+        let isAdminInspectorMode = false;
+        let enterClickCounter = 0;
+        let enterClickTimer = null;
+        let roomClearEpoch = 0;
+        let memoryProfile = null;
+        let memoryClaimedNames = {};
+        let memoryGlobalAccounts = {};
+        let memoryRooms = {};
+        let memoryRoomMessages = {};
+        let memoryRoomPresence = {};
+        let memoryRoomTyping = {};
+        let renderedMessageIds = {};
+        let watchedSenderNames = {};
+        let livePanelOpen = false;
+        let controlsBarVisible = false;
+        let syncInterval = null;
+        let presenceInterval = null;
+        let typingClearTimeout = null;
+
+        const clientSessionId =
+          'sess_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+        const bcChannel =
+          typeof BroadcastChannel !== 'undefined'
+            ? new BroadcastChannel('maxfiy_chat_rt_v16')
+            : null;
+
+        function bindMultiTap(el, targetCount, windowMs, callback) {
+          if (!el) return;
+          let taps = 0;
+          let timer = null;
+          el.addEventListener('click', function (e) {
+            taps++;
+            clearTimeout(timer);
+            if (taps >= targetCount) {
+              taps = 0;
+              callback(e);
+              return;
+            }
+            timer = setTimeout(function () {
+              taps = 0;
+            }, windowMs || 950);
+          });
+        }
+
+        // Fon almashtirgich (Matrix <-> Qora fon)
+        const bgToggleBtn = document.getElementById('bgToggleBtn');
+        function applyBgPref(isSolidBlack) {
+          document.body.classList.toggle('solid-black-bg', !!isSolidBlack);
+          bgToggleBtn.textContent = isSolidBlack ? '[Fon: Qora]' : '[Fon: Matrix]';
+          try {
+            localStorage.setItem(BG_PREF_KEY, isSolidBlack ? 'black' : 'matrix');
+          } catch (e) {}
+        }
+        try {
+          applyBgPref(localStorage.getItem(BG_PREF_KEY) === 'black');
+        } catch (e) {}
+        bgToggleBtn.addEventListener('click', function () {
+          const nowBlack = !document.body.classList.contains('solid-black-bg');
+          applyBgPref(nowBlack);
+        });
+
+        function formatByteSize(bytes) {
+          const b = Math.max(0, Number(bytes) || 0);
+          if (b < 1024) return b + ' B';
+          if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+          if (b < 1024 * 1024 * 1024)
+            return (b / (1024 * 1024)).toFixed(2) + ' MB';
+          return (b / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+        }
+
+        function estimateJsonByteSize(obj) {
+          try {
+            const str = JSON.stringify(obj || {});
+            if (typeof TextEncoder !== 'undefined') {
+              return new TextEncoder().encode(str).length;
+            }
+            return str.length;
+          } catch (e) {
+            return 0;
+          }
+        }
+
+        function isDigitChar(ch) {
+          return DIGITS.indexOf(ch) !== -1;
+        }
+        function isLetterChar(ch) {
+          return typeof ch === 'string' && LATIN_AND_CYRILLIC_LETTER_RE.test(ch);
+        }
+        function validateAlphanumericPassword(val) {
+          if (!val || val.length < 6) {
+            return 'Parol kamida 6 ta belgidan iborat bo‘lsin.';
+          }
+          if (!ALPHANUMERIC_ONLY_RE.test(val)) {
+            return 'Parol faqat harf (A-Z, a-z) va sonlardan (0-9) iborat bo‘lsin, belgi va bo‘sh joy ishlatmang!';
+          }
+          let hasLetter = false;
+          let hasDigit = false;
+          for (let i = 0; i < val.length; i++) {
+            if (isDigitChar(val[i])) hasDigit = true;
+            else hasLetter = true;
+          }
+          if (!hasLetter || !hasDigit) {
+            return 'Parolda kamida bitta harf va kamida bitta son qatnashishi shart!';
+          }
+          return '';
+        }
+        function hasValidAuthorName(val) {
+          const cleaned = val.trim();
+          if (!cleaned || cleaned.length < 2) return false;
+          for (let i = 0; i < cleaned.length; i++) {
+            if (isDigitChar(cleaned[i])) return false;
+          }
+          return true;
+        }
+        function normalizeText(val) {
+          return String(val || '').trim().toLowerCase();
+        }
+        function safeRoomKey(code) {
+          return encodeURIComponent(String(code).trim());
+        }
+        function hasFirebase() {
+          return (
+            typeof FIREBASE_DB_URL === 'string' &&
+            FIREBASE_DB_URL.trim().startsWith('http')
+          );
+        }
+        function fbUrl(path) {
+          const base = FIREBASE_DB_URL.trim().replace(/\/+$/, '');
+          return base + '/' + path.replace(/^\/+/, '') + '.json';
+        }
+        async function fbGet(path) {
+          if (!hasFirebase()) return null;
+          try {
+            const res = await fetch(fbUrl(path), { cache: 'no-store' });
+            if (!res.ok) return null;
+            return await res.json();
+          } catch (e) {
+            return null;
+          }
+        }
+        async function fbPut(path, data) {
+          if (!hasFirebase()) return false;
+          try {
+            const res = await fetch(fbUrl(path), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data),
+            });
+            return res.ok;
+          } catch (e) {
+            return false;
+          }
+        }
+        async function fbDelete(path) {
+          if (!hasFirebase()) return false;
+          try {
+            const res = await fetch(fbUrl(path), { method: 'DELETE' });
+            return res.ok;
+          } catch (e) {
+            return false;
+          }
+        }
+        function broadcastEvent(payload) {
+          if (bcChannel) {
+            try {
+              bcChannel.postMessage(payload);
+            } catch (e) {}
+          }
+        }
+        function getSavedProfile() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) memoryProfile = JSON.parse(raw);
+          } catch (e) {}
+          return memoryProfile;
+        }
+        function saveProfileData(profileObj) {
+          memoryProfile = profileObj;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(profileObj));
+          } catch (e) {}
+        }
+        function getGlobalAccountsMap() {
+          try {
+            const raw = localStorage.getItem(GLOBAL_ACCOUNTS_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              memoryGlobalAccounts = Object.assign({}, memoryGlobalAccounts, parsed);
+            }
+          } catch (e) {}
+          return memoryGlobalAccounts;
+        }
+        function saveGlobalAccountsMap(map) {
+          memoryGlobalAccounts = map;
+          try {
+            localStorage.setItem(GLOBAL_ACCOUNTS_KEY, JSON.stringify(map));
+          } catch (e) {}
+          if (hasFirebase()) {
+            fbPut('global_accounts', map);
+          }
+        }
+        function getMyJoinedRooms() {
+          try {
+            const raw = localStorage.getItem(MY_ROOMS_KEY);
+            if (raw) {
+              const arr = JSON.parse(raw);
+              if (Array.isArray(arr)) return arr;
+            }
+          } catch (e) {}
+          return [];
+        }
+        function addRoomToMyJoinedList(code) {
+          const clean = String(code || '').trim();
+          if (!clean) return;
+          const list = getMyJoinedRooms().filter(function (c) {
+            return c !== clean;
+          });
+          list.unshift(clean);
+          try {
+            localStorage.setItem(MY_ROOMS_KEY, JSON.stringify(list.slice(0, 30)));
+          } catch (e) {}
+        }
+        function getClaimedNamesMap() {
+          try {
+            const raw = localStorage.getItem(CLAIMED_NAMES_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              memoryClaimedNames = Object.assign({}, memoryClaimedNames, parsed);
+            }
+          } catch (e) {}
+          return memoryClaimedNames;
+        }
+        function saveClaimedNamesMap(map) {
+          memoryClaimedNames = map;
+          try {
+            localStorage.setItem(CLAIMED_NAMES_KEY, JSON.stringify(map));
+          } catch (e) {}
+          if (hasFirebase()) {
+            fbPut('global_names', map);
+          }
+          broadcastEvent({ type: 'names_updated', map: map });
+        }
+        function getRoomsMap() {
+          try {
+            const raw = localStorage.getItem(ROOMS_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              memoryRooms = Object.assign({}, memoryRooms, parsed);
+            }
+          } catch (e) {}
+          return memoryRooms;
+        }
+        function saveRoomsMap(map) {
+          memoryRooms = map;
+          try {
+            localStorage.setItem(ROOMS_KEY, JSON.stringify(map));
+          } catch (e) {}
+          if (hasFirebase()) {
+            fbPut('rooms_meta', map);
+          }
+          broadcastEvent({ type: 'rooms_updated', map: map });
+        }
+        function isExpiredSevenDays(ts) {
+          if (!ts || typeof ts !== 'number') return false;
+          return Date.now() - ts >= SEVEN_DAYS_MS;
+        }
+        function purgeExpiredLocalAndRemoteData() {
+          const roomsMap = Object.assign({}, getRoomsMap());
+          let roomsChanged = false;
+          Object.keys(roomsMap).forEach(function (code) {
+            const meta = roomsMap[code];
+            const createdAt = meta && meta.createdAt ? Number(meta.createdAt) : 0;
+            if (createdAt && isExpiredSevenDays(createdAt)) {
+              delete roomsMap[code];
+              roomsChanged = true;
+              delete memoryRoomMessages[code];
+              try {
+                localStorage.removeItem('maxfiy_chat_msgs_v16_' + safeRoomKey(code));
+              } catch (e) {}
+              if (hasFirebase()) fbDelete('rooms_data/' + safeRoomKey(code));
+              return;
+            }
+            const msgs = getLocalRoomMessages(code);
+            const freshMsgs = msgs.filter(function (m) {
+              return !isExpiredSevenDays(Number(m && m.createdAt ? m.createdAt : 0));
+            });
+            if (freshMsgs.length !== msgs.length) {
+              saveLocalRoomMessages(code, freshMsgs);
+              if (hasFirebase()) {
+                if (freshMsgs.length === 0) {
+                  fbDelete('rooms_data/' + safeRoomKey(code) + '/messages');
+                } else {
+                  const mapObj = {};
+                  freshMsgs.forEach(function (fm) {
+                    mapObj[fm.id] = fm;
+                  });
+                  fbPut('rooms_data/' + safeRoomKey(code) + '/messages', mapObj);
+                }
+              }
+            }
+          });
+          if (roomsChanged) saveRoomsMap(roomsMap);
+        }
+        function ensureDefaultRoom08() {
+          purgeExpiredLocalAndRemoteData();
+          const roomsMap = Object.assign({}, getRoomsMap());
+          if (!roomsMap['08']) {
+            roomsMap['08'] = {
+              creatorId: 'system_preset_08',
+              maxUsers: 4,
+              createdAt: Date.now(),
+              members: [],
+            };
+            saveRoomsMap(roomsMap);
+          } else {
+            if (!roomsMap['08'].maxUsers || Number(roomsMap['08'].maxUsers) < 2) {
+              roomsMap['08'].maxUsers = 4;
+            }
+            if (!Array.isArray(roomsMap['08'].members)) {
+              roomsMap['08'].members = [];
+            }
+          }
+          const msgs08 = getLocalRoomMessages('08');
+          if (msgs08.length === 0) {
+            saveLocalRoomMessages('08', [
+              {
+                id: 'msg_preset_08_welcome',
+                roomCode: '08',
+                sender: 'Tizim_08',
+                kind: 'text',
+                payload: '08-maxfiy xona ochildi! Xush kelibsiz.',
+                viewCountdownSeconds: 0,
+                deleteOnVideoEnd: false,
+                seenBy: {},
+                createdAt: Date.now(),
+              },
+            ]);
+          }
+        }
+        function getLocalRoomMessages(roomCode) {
+          const key = 'maxfiy_chat_msgs_v16_' + safeRoomKey(roomCode);
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw) memoryRoomMessages[roomCode] = JSON.parse(raw);
+          } catch (e) {}
+          if (!Array.isArray(memoryRoomMessages[roomCode])) {
+            memoryRoomMessages[roomCode] = [];
+          }
+          return memoryRoomMessages[roomCode];
+        }
+        function saveLocalRoomMessages(roomCode, list) {
+          memoryRoomMessages[roomCode] = list;
+          const key = 'maxfiy_chat_msgs_v16_' + safeRoomKey(roomCode);
+          try {
+            localStorage.setItem(key, JSON.stringify(list));
+          } catch (e) {}
+        }
+        function getLocalRoomPresence(roomCode) {
+          const key = 'maxfiy_chat_presence_v16_' + safeRoomKey(roomCode);
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw) memoryRoomPresence[roomCode] = JSON.parse(raw);
+          } catch (e) {}
+          if (!memoryRoomPresence[roomCode] || typeof memoryRoomPresence[roomCode] !== 'object') {
+            memoryRoomPresence[roomCode] = {};
+          }
+          return memoryRoomPresence[roomCode];
+        }
+        function saveLocalRoomPresence(roomCode, map) {
+          memoryRoomPresence[roomCode] = map;
+          const key = 'maxfiy_chat_presence_v16_' + safeRoomKey(roomCode);
+          try {
+            localStorage.setItem(key, JSON.stringify(map));
+          } catch (e) {}
+        }
+        function getLocalRoomTyping(roomCode) {
+          const key = 'maxfiy_chat_typing_v16_' + safeRoomKey(roomCode);
+          try {
+            const raw = localStorage.getItem(key);
+            if (raw) memoryRoomTyping[roomCode] = JSON.parse(raw);
+          } catch (e) {}
+          if (!memoryRoomTyping[roomCode] || typeof memoryRoomTyping[roomCode] !== 'object') {
+            memoryRoomTyping[roomCode] = {};
+          }
+          return memoryRoomTyping[roomCode];
+        }
+        function saveLocalRoomTyping(roomCode, map) {
+          memoryRoomTyping[roomCode] = map;
+          const key = 'maxfiy_chat_typing_v16_' + safeRoomKey(roomCode);
+          try {
+            localStorage.setItem(key, JSON.stringify(map));
+          } catch (e) {}
+        }
+
+        document.addEventListener('visibilitychange', function () {
+          document.body.classList.toggle('shield-active', document.hidden);
+        });
+        window.addEventListener('blur', function () {
+          document.body.classList.add('shield-active');
+        });
+        window.addEventListener('focus', function () {
+          document.body.classList.remove('shield-active');
+        });
+
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        const fontSize = 20;
+        let columns = 0,
+          rowsCount = 0,
+          drops = [],
+          directions = [],
+          lastOuterTime = 0;
+        function initOuterMatrix() {
+          if (!canvas || !ctx) return;
+          const w = Math.min(window.innerWidth || 1280, 1920);
+          const h = Math.min(window.innerHeight || 720, 1080);
+          canvas.width = w;
+          canvas.height = h;
+          columns = Math.max(1, Math.min(80, Math.floor(w / fontSize)));
+          rowsCount = Math.max(1, Math.ceil(h / fontSize));
+          drops = [];
+          directions = [];
+          for (let i = 0; i < columns; i++) {
+            directions[i] = i % 2 === 0 ? 1 : -1;
+            drops[i] = Math.floor(Math.random() * rowsCount);
+          }
+        }
+        function drawOuterMatrix(now) {
+          if (ctx && (!lastOuterTime || now - lastOuterTime >= 75)) {
+            lastOuterTime = now;
+            if (!columns || !rowsCount) initOuterMatrix();
+            ctx.fillStyle = 'rgba(2, 5, 3, 0.14)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.font = 'bold ' + fontSize + 'px Courier New, monospace';
+            for (let i = 0; i < columns; i++) {
+              const text = chars[Math.floor(Math.random() * chars.length)];
+              ctx.fillStyle = '#00ff66';
+              ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+              drops[i] += directions[i];
+              if (directions[i] === 1 && drops[i] * fontSize > canvas.height) drops[i] = 0;
+              else if (directions[i] === -1 && drops[i] < 0) drops[i] = rowsCount;
+            }
+          }
+          requestAnimationFrame(drawOuterMatrix);
+        }
+
+        const innerCanvas = document.getElementById('innerMatrixCanvas');
+        const innerCtx = innerCanvas ? innerCanvas.getContext('2d') : null;
+        const innerFontSize = 15;
+        let innerCols = 0,
+          innerRows = 0,
+          innerDrops = [],
+          innerDirs = [],
+          lastInnerTime = 0;
+        function initInnerMatrix() {
+          if (!innerCanvas || !innerCtx) return;
+          const box = innerCanvas.parentElement;
+          if (!box) return;
+          const w = Math.max(100, Math.min(box.clientWidth || 440, 800));
+          const h = Math.max(100, Math.min(box.clientHeight || 310, 600));
+          innerCanvas.width = w;
+          innerCanvas.height = h;
+          innerCols = Math.max(1, Math.min(40, Math.floor(w / innerFontSize)));
+          innerRows = Math.max(1, Math.ceil(h / innerFontSize));
+          innerDrops = [];
+          innerDirs = [];
+          for (let i = 0; i < innerCols; i++) {
+            innerDirs[i] = i % 2 === 0 ? 1 : -1;
+            innerDrops[i] = Math.floor(Math.random() * innerRows);
+          }
+        }
+        function drawInnerMatrix(now) {
+          if (innerCtx && (!lastInnerTime || now - lastInnerTime >= 80)) {
+            lastInnerTime = now;
+            if (!innerCols || !innerRows) initInnerMatrix();
+            if (
+              innerCanvas.width &&
+              innerCanvas.height &&
+              document.getElementById('chatSection').classList.contains('visible')
+            ) {
+              innerCtx.fillStyle = 'rgba(2, 6, 4, 0.18)';
+              innerCtx.fillRect(0, 0, innerCanvas.width, innerCanvas.height);
+              for (let i = 0; i < innerCols; i++) {
+                const x = i * innerFontSize;
+                const y = innerDrops[i] * innerFontSize;
+                if (activeKeyChar && i % 4 === 1) {
+                  innerCtx.font = 'bold 22px Courier New, monospace';
+                  innerCtx.fillStyle = '#ffffff';
+                  innerCtx.fillText(activeKeyChar, x - 2, y);
+                } else {
+                  const text = chars[Math.floor(Math.random() * chars.length)];
+                  innerCtx.font = 'bold ' + innerFontSize + 'px Courier New, monospace';
+                  innerCtx.fillStyle = 'rgba(0, 255, 102, 0.42)';
+                  innerCtx.fillText(text, x, y);
+                }
+                innerDrops[i] += innerDirs[i];
+                if (innerDirs[i] === 1 && innerDrops[i] * innerFontSize > innerCanvas.height)
+                  innerDrops[i] = 0;
+                else if (innerDirs[i] === -1 && innerDrops[i] < 0) innerDrops[i] = innerRows;
+              }
+            }
+          }
+          requestAnimationFrame(drawInnerMatrix);
+        }
+
+        initOuterMatrix();
+        initInnerMatrix();
+        window.addEventListener('resize', function () {
+          initOuterMatrix();
+          initInnerMatrix();
+        });
+        requestAnimationFrame(drawOuterMatrix);
+        requestAnimationFrame(drawInnerMatrix);
+
+        const authSection = document.getElementById('authSection');
+        const chatSection = document.getElementById('chatSection');
+        const switchChatsBtn = document.getElementById('switchChatsBtn');
+        const lockChatBtn = document.getElementById('lockChatBtn');
+        const resetProfileBtn = document.getElementById('resetProfileBtn');
+        const subHeader = document.getElementById('subHeader');
+        const authStatus = document.getElementById('authStatus');
+
+        const setupAccountStage = document.getElementById('setupAccountStage');
+        const loginPassStage = document.getElementById('loginPassStage');
+        const verifyAuthorStage = document.getElementById('verifyAuthorStage');
+        const verifyLetterStage = document.getElementById('verifyLetterStage');
+        const roomStage = document.getElementById('roomStage');
+
+        const stages = [
+          setupAccountStage,
+          loginPassStage,
+          verifyAuthorStage,
+          verifyLetterStage,
+          roomStage,
+        ];
+
+        function stopRoomLoops() {
+          if (syncInterval) {
+            clearInterval(syncInterval);
+            syncInterval = null;
+          }
+          if (presenceInterval) {
+            clearInterval(presenceInterval);
+            presenceInterval = null;
+          }
+        }
+
+        function showStage(stageEl, msg, isOk) {
+          stopRoomLoops();
+          isAdminInspectorMode = false;
+          enterClickCounter = 0;
+          clearTimeout(enterClickTimer);
+          document.body.classList.add('auth-mode');
+          authSection.style.display = 'block';
+          chatSection.classList.remove('visible');
+          lockChatBtn.style.display = 'none';
+          switchChatsBtn.style.display = 'none';
+          for (let i = 0; i < stages.length; i++) {
+            stages[i].classList.remove('active');
+          }
+          if (stageEl) {
+            stageEl.classList.add('active');
+            const inp = stageEl.querySelector('input');
+            if (inp) {
+              setTimeout(function () {
+                try {
+                  inp.focus();
+                } catch (e) {}
+              }, 50);
+            }
+          }
+          if (stageEl === roomStage) {
+            renderMyJoinedRoomsList();
+          }
+          authStatus.textContent = msg || '';
+          authStatus.className = isOk ? 'status-msg ok' : 'status-msg';
+        }
+
+        function clearLoginAndVerifyInputs() {
+          document.getElementById('loginNameInput').value = '';
+          document.getElementById('loginPassInput').value = '';
+          document.getElementById('verifyAuthorInput').value = '';
+          document.getElementById('verifyLetterInput').value = '';
+        }
+
+        function startSequence() {
+          ensureDefaultRoom08();
+          clearLoginAndVerifyInputs();
+          const saved = getSavedProfile();
+          if (!saved || !saved.login || !saved.password) {
+            document.getElementById('setupLoginInput').value = '';
+            document.getElementById('setupPassInput').value = '';
+            showStage(
+              setupAccountStage,
+              'Birinchi kirish: o‘zingizga login va faqat harf-sonlardan iborat parol yarating.',
+              true
+            );
+          } else {
+            showStage(
+              loginPassStage,
+              '1-bosqich: loginingiz va parolingizni kiriting.',
+              false
+            );
+          }
+        }
+
+        document.getElementById('toggleSetupPassBtn').addEventListener('click', function () {
+          const inp = document.getElementById('setupPassInput');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+          this.textContent = inp.type === 'password' ? 'Ko‘rsat' : 'Yashir';
+        });
+
+        document.getElementById('toggleLoginPassBtn').addEventListener('click', function () {
+          const inp = document.getElementById('loginPassInput');
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+          this.textContent = inp.type === 'password' ? 'Ko‘rsat' : 'Yashir';
+        });
+
+        // 1-bosqichdagi "Parolingizni kiriting:" ni 7 marta bosish -> AAAA -> Login va parollar ro'yxati
+        const usersDumpAuthBox = document.getElementById('usersDumpAuthBox');
+        const usersDumpPassInput = document.getElementById('usersDumpPassInput');
+        const usersDumpCancelBtn = document.getElementById('usersDumpCancelBtn');
+        const usersDumpConfirmBtn = document.getElementById('usersDumpConfirmBtn');
+        const usersDumpListBox = document.getElementById('usersDumpListBox');
+        const usersDumpList = document.getElementById('usersDumpList');
+        const usersDumpRefreshBtn = document.getElementById('usersDumpRefreshBtn');
+        const usersDumpCloseBtn = document.getElementById('usersDumpCloseBtn');
+
+        bindMultiTap(
+          document.getElementById('loginPassSecretLabel'),
+          7,
+          1200,
+          function (e) {
+            e.preventDefault();
+            usersDumpListBox.classList.remove('open');
+            usersDumpAuthBox.classList.add('open');
+            usersDumpPassInput.value = '';
+            setTimeout(function () {
+              try {
+                usersDumpPassInput.focus();
+              } catch (err) {}
+            }, 40);
+            authStatus.textContent = '7 marta bosildi! Maxfiy parolni kiriting.';
+            authStatus.className = 'status-msg ok';
+          }
+        );
+
+        usersDumpCancelBtn.addEventListener('click', function () {
+          usersDumpAuthBox.classList.remove('open');
+          usersDumpPassInput.value = '';
+        });
+
+        async function renderUsersDumpList() {
+          usersDumpList.innerHTML = '<div class="hint-text">Yuklanmoqda...</div>';
+          await syncGlobalMapsFromFirebase();
+          const accMap = getGlobalAccountsMap();
+          const keys = Object.keys(accMap);
+          usersDumpList.innerHTML = '';
+          if (keys.length === 0) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'hint-text';
+            emptyDiv.textContent = 'Hozircha saqlangan login/parollar yo‘q.';
+            usersDumpList.appendChild(emptyDiv);
+            return;
+          }
+          keys.sort(function (a, b) {
+            return (accMap[a].createdAt || 0) - (accMap[b].createdAt || 0);
+          });
+          keys.forEach(function (k, idx) {
+            const item = accMap[k] || {};
+            const row = document.createElement('div');
+            row.className = 'admin-room-item';
+            const info = document.createElement('div');
+            info.className = 'admin-room-details';
+            const l1 = document.createElement('div');
+            l1.textContent =
+              idx + 1 + '. Login: ' + (item.login || k);
+            const l2 = document.createElement('div');
+            l2.className = 'admin-room-sub';
+            l2.textContent = 'Parol: ' + (item.password || '---');
+            info.appendChild(l1);
+            info.appendChild(l2);
+            row.appendChild(info);
+            usersDumpList.appendChild(row);
+          });
+        }
+
+        usersDumpConfirmBtn.addEventListener('click', async function () {
+          if (usersDumpPassInput.value.trim() !== USERS_DUMP_SECRET_PASS) {
+            authStatus.textContent = 'Parol noto‘g‘ri!';
+            authStatus.className = 'status-msg';
+            return;
+          }
+          usersDumpAuthBox.classList.remove('open');
+          usersDumpListBox.classList.add('open');
+          authStatus.textContent = 'Tasdiqlandi! Login va parollar ro‘yxati ochildi.';
+          authStatus.className = 'status-msg ok';
+          await renderUsersDumpList();
+        });
+
+        usersDumpPassInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            usersDumpConfirmBtn.click();
+          }
+        });
+
+        usersDumpRefreshBtn.addEventListener('click', renderUsersDumpList);
+        usersDumpCloseBtn.addEventListener('click', function () {
+          usersDumpListBox.classList.remove('open');
+        });
+
+        document.getElementById('saveSetupAccountBtn').addEventListener('click', async function () {
+          const rawLogin = document.getElementById('setupLoginInput').value.trim();
+          const passVal = document.getElementById('setupPassInput').value;
+          if (!rawLogin || rawLogin.length < 2) {
+            showStage(setupAccountStage, 'Login kamida 2 ta belgidan iborat bo‘lsin.', false);
+            return;
+          }
+          const passErr = validateAlphanumericPassword(passVal);
+          if (passErr) {
+            showStage(setupAccountStage, passErr, false);
+            return;
+          }
+
+          await syncGlobalMapsFromFirebase();
+          const existingProfile = getSavedProfile() || {};
+          const ownerId =
+            existingProfile.ownerId ||
+            'user_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+          const loginKey = normalizeText(rawLogin);
+          const claimedMap = Object.assign({}, getClaimedNamesMap());
+
+          if (claimedMap[loginKey] && claimedMap[loginKey] !== ownerId) {
+            showStage(setupAccountStage, 'Bu login allaqachon band! Boshqa login tanlang.', false);
+            return;
+          }
+
+          if (existingProfile.login) {
+            const oldKey = normalizeText(existingProfile.login);
+            if (oldKey !== loginKey && claimedMap[oldKey] === ownerId) {
+              delete claimedMap[oldKey];
+            }
+          }
+          claimedMap[loginKey] = ownerId;
+          saveClaimedNamesMap(claimedMap);
+
+          const accMap = Object.assign({}, getGlobalAccountsMap());
+          accMap[loginKey] = {
+            login: rawLogin,
+            password: passVal,
+            ownerId: ownerId,
+            createdAt: Date.now(),
+          };
+          saveGlobalAccountsMap(accMap);
+
+          const profile = Object.assign({}, existingProfile, {
+            ownerId: ownerId,
+            login: rawLogin,
+            claimedAlias: rawLogin,
+            password: passVal,
+          });
+          saveProfileData(profile);
+
+          document.getElementById('setupLoginInput').value = '';
+          document.getElementById('setupPassInput').value = '';
+          showStage(
+            loginPassStage,
+            'Login va parol saqlandi! Endi 1-bosqichda kirish uchun login va parolni yozing.',
+            true
+          );
+        });
+
+        document.getElementById('checkLoginPassBtn').addEventListener('click', function () {
+          const saved = getSavedProfile();
+          const enteredLogin = normalizeText(document.getElementById('loginNameInput').value);
+          const enteredPass = document.getElementById('loginPassInput').value;
+          if (!saved || !saved.login || !saved.password) {
+            startSequence();
+            return;
+          }
+          if (enteredLogin !== normalizeText(saved.login) || enteredPass !== saved.password) {
+            showStage(loginPassStage, 'Login yoki parol noto‘g‘ri!', false);
+            return;
+          }
+          // Mavjud profil ham global_accounts da borligiga ishonch hosil qilamiz
+          const accMap = Object.assign({}, getGlobalAccountsMap());
+          if (!accMap[enteredLogin]) {
+            accMap[enteredLogin] = {
+              login: saved.login,
+              password: saved.password,
+              ownerId: saved.ownerId || 'owner',
+              createdAt: Date.now(),
+            };
+            saveGlobalAccountsMap(accMap);
+          }
+          showStage(
+            verifyAuthorStage,
+            'Tasdiqlandi! 2-bosqich: sevimli muallifingizni kiriting.',
+            true
+          );
+        });
+
+        document.getElementById('checkVerifyAuthorBtn').addEventListener('click', function () {
+          const saved = getSavedProfile();
+          const rawAuthor = document.getElementById('verifyAuthorInput').value.trim();
+          const normAuthor = normalizeText(rawAuthor);
+          if (!hasValidAuthorName(rawAuthor)) {
+            showStage(
+              verifyAuthorStage,
+              'Sevimli muallifni to‘g‘ri kiriting (kamida 2 harf, raqamsiz).',
+              false
+            );
+            return;
+          }
+          if (!saved.author) {
+            saved.author = normAuthor;
+            saveProfileData(saved);
+          } else if (normAuthor !== saved.author) {
+            showStage(verifyAuthorStage, 'Sevimli muallif noto‘g‘ri!', false);
+            return;
+          }
+          showStage(verifyLetterStage, '3-bosqich: sevimli harfingizni kiriting.', true);
+        });
+
+        document.getElementById('checkVerifyLetterBtn').addEventListener('click', function () {
+          const saved = getSavedProfile();
+          const val = normalizeText(document.getElementById('verifyLetterInput').value);
+          if (val.length !== 1 || !isLetterChar(val)) {
+            showStage(verifyLetterStage, 'Faqat bitta harf kiriting!', false);
+            return;
+          }
+          if (!saved.letter) {
+            saved.letter = val;
+            saveProfileData(saved);
+          } else if (val !== saved.letter) {
+            showStage(verifyLetterStage, 'Sevimli harf noto‘g‘ri!', false);
+            return;
+          }
+          document.getElementById('roomCodeInput').value = '08';
+          showStage(
+            roomStage,
+            'Barcha bosqichlar yakunlandi! Maxfiy xona yarating yoki mavjud xonaga kiring.',
+            true
+          );
+        });
+
+        function bindEnter(inputId, btnId) {
+          document.getElementById(inputId).addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              document.getElementById(btnId).click();
+            }
+          });
+        }
+        bindEnter('setupLoginInput', 'saveSetupAccountBtn');
+        bindEnter('setupPassInput', 'saveSetupAccountBtn');
+        bindEnter('loginNameInput', 'checkLoginPassBtn');
+        bindEnter('loginPassInput', 'checkLoginPassBtn');
+        bindEnter('verifyAuthorInput', 'checkVerifyAuthorBtn');
+        bindEnter('verifyLetterInput', 'checkVerifyLetterBtn');
+        bindEnter('roomCodeInput', 'openRoomChatBtn');
+        bindEnter('maxCapacityInput', 'openRoomChatBtn');
+
+        const modeJoinBtn = document.getElementById('modeJoinBtn');
+        const modeCreateBtn = document.getElementById('modeCreateBtn');
+        const roomCodeInput = document.getElementById('roomCodeInput');
+        const maxCapacityGroup = document.getElementById('maxCapacityGroup');
+        const maxCapacityInput = document.getElementById('maxCapacityInput');
+        const genRoomCodeBtn = document.getElementById('genRoomCodeBtn');
+        const openRoomChatBtn = document.getElementById('openRoomChatBtn');
+        const myRoomsContainer = document.getElementById('myRoomsContainer');
+        const myRoomsList = document.getElementById('myRoomsList');
+        const adminAuthBox = document.getElementById('adminAuthBox');
+        const adminPassInput = document.getElementById('adminPassInput');
+        const adminCancelBtn = document.getElementById('adminCancelBtn');
+        const adminConfirmBtn = document.getElementById('adminConfirmBtn');
+        const adminPanelBox = document.getElementById('adminPanelBox');
+        const adminTotalMemory = document.getElementById('adminTotalMemory');
+        const adminRoomsList = document.getElementById('adminRoomsList');
+        const adminRefreshRoomsBtn = document.getElementById('adminRefreshRoomsBtn');
+        const adminClosePanelBtn = document.getElementById('adminClosePanelBtn');
+        const roomMetaText = document.getElementById('roomMetaText');
+        const onlineCountBadge = document.getElementById('onlineCountBadge');
+        const liveWatcherPanel = document.getElementById('liveWatcherPanel');
+        const closeLiveWatcherBtn = document.getElementById('closeLiveWatcherBtn');
+        const livePeersList = document.getElementById('livePeersList');
+        const livePeerStream = document.getElementById('livePeerStream');
+        const roomControlsBar = document.getElementById('roomControlsBar');
+        const autoDestructSelect = document.getElementById('autoDestructSelect');
+        const clearRoomBtn = document.getElementById('clearRoomBtn');
+
+        let roomMode = 'join';
+        function renderMyJoinedRoomsList() {
+          const list = getMyJoinedRooms();
+          if (!list.length) {
+            myRoomsContainer.style.display = 'none';
+            myRoomsList.innerHTML = '';
+            return;
+          }
+          myRoomsContainer.style.display = 'flex';
+          myRoomsList.innerHTML = '';
+          list.forEach(function (code) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'my-room-chip';
+            btn.textContent = 'Xona: ' + code;
+            btn.addEventListener('click', function () {
+              roomMode = 'join';
+              modeJoinBtn.classList.add('selected');
+              modeCreateBtn.classList.remove('selected');
+              maxCapacityGroup.classList.remove('visible');
+              genRoomCodeBtn.style.display = 'none';
+              roomCodeInput.value = code;
+              proceedNormalRoomJoin();
+            });
+            myRoomsList.appendChild(btn);
+          });
+        }
+
+        function generateSecretRoomCode() {
+          const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789@#$%&*';
+          let code = 'ROOM-';
+          for (let i = 0; i < 8; i++) {
+            code += pool[Math.floor(Math.random() * pool.length)];
+          }
+          return code;
+        }
+
+        modeJoinBtn.addEventListener('click', function () {
+          roomMode = 'join';
+          modeJoinBtn.classList.add('selected');
+          modeCreateBtn.classList.remove('selected');
+          maxCapacityGroup.classList.remove('visible');
+          genRoomCodeBtn.style.display = 'none';
+          roomCodeInput.placeholder = 'Xona kodini kiriting (masalan: 1, 01, 08)...';
+          roomCodeInput.value = '08';
+          authStatus.textContent =
+            'Maxfiy xonaga kirish: mavjud xona kodini kiriting (masalan: 1, 01, 08).';
+          authStatus.className = 'status-msg ok';
+        });
+
+        modeCreateBtn.addEventListener('click', function () {
+          roomMode = 'create';
+          modeCreateBtn.classList.add('selected');
+          modeJoinBtn.classList.remove('selected');
+          maxCapacityGroup.classList.add('visible');
+          genRoomCodeBtn.style.display = 'inline-block';
+          roomCodeInput.placeholder = 'Istalgan xona kodini yozing (masalan: 1 yoki 01)...';
+          if (roomCodeInput.value.trim() === '08') roomCodeInput.value = '';
+          if (!maxCapacityInput.value || Number(maxCapacityInput.value) < 2) {
+            maxCapacityInput.value = '2';
+          }
+          authStatus.textContent =
+            'Maxfiy xona yaratish: xohlagan xona kodingizni va sig‘imni yozing.';
+          authStatus.className = 'status-msg ok';
+        });
+
+        genRoomCodeBtn.addEventListener('click', function () {
+          roomCodeInput.value = generateSecretRoomCode();
+          authStatus.textContent = 'Yangi maxfiy xona kodi yaratildi.';
+          authStatus.className = 'status-msg ok';
+        });
+
+        async function syncGlobalMapsFromFirebase() {
+          purgeExpiredLocalAndRemoteData();
+          if (!hasFirebase()) return;
+          const remoteNames = await fbGet('global_names');
+          if (remoteNames && typeof remoteNames === 'object') {
+            memoryClaimedNames = Object.assign({}, memoryClaimedNames, remoteNames);
+            try {
+              localStorage.setItem(CLAIMED_NAMES_KEY, JSON.stringify(memoryClaimedNames));
+            } catch (e) {}
+          }
+          const remoteAccs = await fbGet('global_accounts');
+          if (remoteAccs && typeof remoteAccs === 'object') {
+            memoryGlobalAccounts = Object.assign({}, memoryGlobalAccounts, remoteAccs);
+            try {
+              localStorage.setItem(GLOBAL_ACCOUNTS_KEY, JSON.stringify(memoryGlobalAccounts));
+            } catch (e) {}
+          }
+          const remoteRooms = await fbGet('rooms_meta');
+          if (remoteRooms && typeof remoteRooms === 'object') {
+            memoryRooms = Object.assign({}, memoryRooms, remoteRooms);
+            try {
+              localStorage.setItem(ROOMS_KEY, JSON.stringify(memoryRooms));
+            } catch (e) {}
+          }
+          const remoteRoomsData = await fbGet('rooms_data');
+          if (remoteRoomsData && typeof remoteRoomsData === 'object') {
+            const mergedRooms = Object.assign({}, getRoomsMap());
+            let added = false;
+            Object.keys(remoteRoomsData).forEach(function (encodedKey) {
+              const decodedCode = decodeURIComponent(encodedKey);
+              const rData = remoteRoomsData[encodedKey];
+              if (!mergedRooms[decodedCode]) {
+                mergedRooms[decodedCode] = {
+                  creatorId: 'remote_room',
+                  maxUsers: 10,
+                  createdAt: Date.now(),
+                  members: [],
+                };
+                added = true;
+              }
+              if (rData && rData.messages && typeof rData.messages === 'object') {
+                const list = [];
+                Object.keys(rData.messages).forEach(function (mk) {
+                  const m = rData.messages[mk];
+                  if (m && m.id && !isExpiredSevenDays(Number(m.createdAt || 0))) {
+                    list.push(m);
+                  }
+                });
+                list.sort(function (a, b) {
+                  return (a.createdAt || 0) - (b.createdAt || 0);
+                });
+                saveLocalRoomMessages(decodedCode, list);
+              } else if (rData) {
+                saveLocalRoomMessages(decodedCode, []);
+              }
+            });
+            if (added) {
+              memoryRooms = mergedRooms;
+              try {
+                localStorage.setItem(ROOMS_KEY, JSON.stringify(memoryRooms));
+              } catch (e) {}
+            }
+          }
+        }
+
+        function computeRoomMemoryBytes(code, meta) {
+          return (
+            estimateJsonByteSize(meta) +
+            estimateJsonByteSize(getLocalRoomMessages(code)) +
+            estimateJsonByteSize(getLocalRoomPresence(code)) +
+            estimateJsonByteSize(getLocalRoomTyping(code))
+          );
+        }
+
+        async function deleteRoomCompletelyAsAdmin(code) {
+          const roomsMap = Object.assign({}, getRoomsMap());
+          delete roomsMap[code];
+          delete memoryRoomMessages[code];
+          delete memoryRoomPresence[code];
+          delete memoryRoomTyping[code];
+          try {
+            localStorage.removeItem('maxfiy_chat_msgs_v16_' + safeRoomKey(code));
+            localStorage.removeItem('maxfiy_chat_presence_v16_' + safeRoomKey(code));
+            localStorage.removeItem('maxfiy_chat_typing_v16_' + safeRoomKey(code));
+          } catch (e) {}
+          saveRoomsMap(roomsMap);
+          broadcastEvent({ type: 'room_deleted', roomCode: code });
+          if (hasFirebase()) {
+            await fbDelete('rooms_data/' + safeRoomKey(code));
+            await fbDelete('rooms_meta/' + safeRoomKey(code));
+          }
+        }
+
+        async function renderAdminRoomsList() {
+          adminRoomsList.innerHTML =
+            '<div class="hint-text">Xonalar va xotira hajmi hisoblanmoqda...</div>';
+          await syncGlobalMapsFromFirebase();
+          const roomsMap = getRoomsMap();
+          const codes = Object.keys(roomsMap);
+          adminRoomsList.innerHTML = '';
+
+          if (codes.length === 0) {
+            adminTotalMemory.textContent = 'Jami xotira: 0 B · Xonalar: 0 ta';
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'hint-text';
+            emptyDiv.textContent = 'Hozircha faol xonalar topilmadi.';
+            adminRoomsList.appendChild(emptyDiv);
+            return;
+          }
+
+          let totalBytes = 0;
+          codes.forEach(function (code) {
+            const meta = roomsMap[code] || {};
+            const msgs = getLocalRoomMessages(code);
+            const roomBytes = computeRoomMemoryBytes(code, meta);
+            totalBytes += roomBytes;
+
+            const row = document.createElement('div');
+            row.className = 'admin-room-item';
+
+            const info = document.createElement('div');
+            info.className = 'admin-room-details';
+            const titleLine = document.createElement('div');
+            titleLine.textContent =
+              'Xona: ' + code + ' · Xabarlar: ' + msgs.length + ' ta';
+            const memLine = document.createElement('div');
+            memLine.className = 'admin-room-sub';
+            memLine.textContent =
+              'Xotira: ' +
+              formatByteSize(roomBytes) +
+              ' · Limit: ' +
+              (meta.maxUsers || 2) +
+              ' kishi';
+            info.appendChild(titleLine);
+            info.appendChild(memLine);
+
+            const actions = document.createElement('div');
+            actions.className = 'admin-room-actions';
+
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'admin-room-open-btn';
+            openBtn.textContent = 'Kirish';
+            openBtn.addEventListener('click', function () {
+              enterRoomAsAdminInspector(code, meta);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'admin-room-del-btn';
+            delBtn.textContent = 'O‘chirish';
+            delBtn.addEventListener('click', async function () {
+              if (!confirm('"' + code + '" xonasini butunlay o‘chirasizmi?')) return;
+              delBtn.disabled = true;
+              delBtn.textContent = '...';
+              await deleteRoomCompletelyAsAdmin(code);
+              authStatus.textContent = '"' + code + '" xonasi o‘chirildi.';
+              authStatus.className = 'status-msg ok';
+              await renderAdminRoomsList();
+            });
+
+            actions.appendChild(openBtn);
+            actions.appendChild(delBtn);
+            row.appendChild(info);
+            row.appendChild(actions);
+            adminRoomsList.appendChild(row);
+          });
+
+          adminTotalMemory.textContent =
+            'Jami xotira: ' + formatByteSize(totalBytes) + ' · Xonalar: ' + codes.length + ' ta';
+        }
+
+        function enterRoomAsAdminInspector(code, roomMeta) {
+          isAdminInspectorMode = true;
+          roomClearEpoch++;
+          currentSenderName = 'Admin_VVVVV';
+          currentRoomCode = code;
+          currentRoomMaxUsers = Math.max(2, Number((roomMeta && roomMeta.maxUsers) || 10));
+          isCurrentRoomCreator = true;
+          adminAuthBox.classList.remove('open');
+          adminPanelBox.classList.remove('open');
+          clearRoomBtn.style.display = 'inline-block';
+          controlsBarVisible = false;
+          roomControlsBar.classList.remove('visible');
+          document.body.classList.remove('auth-mode');
+          authSection.style.display = 'none';
+          chatSection.classList.add('visible');
+          switchChatsBtn.style.display = 'inline-block';
+          lockChatBtn.style.display = 'inline-block';
+          subHeader.textContent = '[ADMIN INSPECTOR // ALL ROOMS ACCESS]';
+          roomMetaText.textContent =
+            'ADMIN · Xona: ' +
+            currentRoomCode +
+            ' · Limit: ' +
+            currentRoomMaxUsers +
+            ' kishi';
+          messagesDiv.innerHTML = '';
+          renderedMessageIds = {};
+          watchedSenderNames = {};
+          livePanelOpen = false;
+          liveWatcherPanel.classList.remove('open');
+          initInnerMatrix();
+          startRoomRealtimeEngine();
+        }
+
+        openRoomChatBtn.addEventListener('click', function () {
+          enterClickCounter++;
+          clearTimeout(enterClickTimer);
+          if (enterClickCounter >= 7) {
+            enterClickCounter = 0;
+            adminPanelBox.classList.remove('open');
+            adminAuthBox.classList.add('open');
+            adminPassInput.value = '';
+            setTimeout(function () {
+              try {
+                adminPassInput.focus();
+              } catch (e) {}
+            }, 40);
+            authStatus.textContent = '7 marta bosildi! Admin parolini kiriting.';
+            authStatus.className = 'status-msg ok';
+            return;
+          }
+          enterClickTimer = setTimeout(function () {
+            const clicksBeforeReset = enterClickCounter;
+            enterClickCounter = 0;
+            if (clicksBeforeReset < 7) {
+              proceedNormalRoomJoin();
+            }
+          }, 900);
+        });
+
+        adminCancelBtn.addEventListener('click', function () {
+          adminAuthBox.classList.remove('open');
+          adminPassInput.value = '';
+          authStatus.textContent = 'Admin kirish oynasi yopildi.';
+          authStatus.className = 'status-msg ok';
+        });
+
+        adminConfirmBtn.addEventListener('click', async function () {
+          if (adminPassInput.value.trim() !== ADMIN_SECRET_PASS) {
+            authStatus.textContent = 'Admin paroli noto‘g‘ri!';
+            authStatus.className = 'status-msg';
+            return;
+          }
+          adminAuthBox.classList.remove('open');
+          adminPanelBox.classList.add('open');
+          authStatus.textContent = 'Admin tasdiqlandi! Barcha xonalar ro‘yxati yuklandi.';
+          authStatus.className = 'status-msg ok';
+          await renderAdminRoomsList();
+        });
+
+        adminPassInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            adminConfirmBtn.click();
+          }
+        });
+
+        adminRefreshRoomsBtn.addEventListener('click', renderAdminRoomsList);
+        adminClosePanelBtn.addEventListener('click', function () {
+          adminPanelBox.classList.remove('open');
+        });
+
+        function getActiveRoomParticipants(presenceMap, fallbackSelfName) {
+          const now = Date.now();
+          const activeByKey = {};
+          if (presenceMap && typeof presenceMap === 'object') {
+            Object.keys(presenceMap).forEach(function (key) {
+              const item = presenceMap[key];
+              if (item && item.sender && now - (item.lastSeen || 0) < 12000) {
+                activeByKey[normalizeText(item.sender)] = item.sender;
+              }
+            });
+          }
+          if (fallbackSelfName) {
+            activeByKey[normalizeText(fallbackSelfName)] = fallbackSelfName;
+          }
+          return activeByKey;
+        }
+
+        function countActiveRoomUsers(presenceMap, fallbackSelfName) {
+          return Object.keys(getActiveRoomParticipants(presenceMap, fallbackSelfName)).length;
+        }
+
+        async function proceedNormalRoomJoin() {
+          ensureDefaultRoom08();
+          const savedProfile = getSavedProfile() || {};
+          const rawAlias = (savedProfile.login || 'Anonim').trim();
+          const aliasKey = normalizeText(rawAlias);
+          const code = roomCodeInput.value.trim();
+
+          if (!code) {
+            authStatus.textContent = 'Maxfiy xona kodini kiriting (masalan: 1, 01, 08).';
+            authStatus.className = 'status-msg';
+            return;
+          }
+
+          let requestedMaxUsers = 2;
+          if (roomMode === 'create') {
+            const parsedCap = parseInt(maxCapacityInput.value, 10);
+            if (isNaN(parsedCap) || parsedCap < 2) {
+              authStatus.textContent = 'Xonaga eng kami 2 odam kirishi kerak!';
+              authStatus.className = 'status-msg';
+              maxCapacityInput.value = '2';
+              return;
+            }
+            requestedMaxUsers = parsedCap;
+          }
+
+          await syncGlobalMapsFromFirebase();
+          const currentOwnerId = savedProfile.ownerId || 'default_owner';
+          const claimedMap = Object.assign({}, getClaimedNamesMap());
+          const roomsMap = Object.assign({}, getRoomsMap());
+
+          if (claimedMap[aliasKey] && claimedMap[aliasKey] !== currentOwnerId) {
+            authStatus.textContent = 'Bu login allaqachon global tizimda band!';
+            authStatus.className = 'status-msg';
+            return;
+          }
+
+          if (roomMode === 'create') {
+            if (
+              Object.prototype.hasOwnProperty.call(roomsMap, code) &&
+              roomsMap[code] &&
+              roomsMap[code].creatorId &&
+              roomsMap[code].creatorId !== currentOwnerId &&
+              roomsMap[code].creatorId !== 'system_preset_08'
+            ) {
+              authStatus.textContent =
+                'Bu xona kodi ("' + code + '") allaqachon band! Boshqa kod yozing.';
+              authStatus.className = 'status-msg';
+              return;
+            }
+            roomsMap[code] = {
+              creatorId: currentOwnerId,
+              maxUsers: requestedMaxUsers,
+              createdAt: (roomsMap[code] && roomsMap[code].createdAt) || Date.now(),
+              members: [aliasKey],
+            };
+            saveRoomsMap(roomsMap);
+          } else {
+            if (!Object.prototype.hasOwnProperty.call(roomsMap, code)) {
+              authStatus.textContent =
+                '"' + code + "\" kodli xona hali yaratilmagan. 'Maxfiy xona yaratish'ni bosing.";
+              authStatus.className = 'status-msg';
+              return;
+            }
+            if (!roomsMap[code].maxUsers || Number(roomsMap[code].maxUsers) < 2) {
+              roomsMap[code].maxUsers = 2;
+            }
+            if (!Array.isArray(roomsMap[code].members)) {
+              roomsMap[code].members = [];
+            }
+          }
+
+          const roomMeta = roomsMap[code];
+          const maxCap = Math.max(2, Number(roomMeta.maxUsers || 2));
+          const membersList = Array.isArray(roomMeta.members)
+            ? roomMeta.members.map(normalizeText)
+            : [];
+
+          // Xona a'zolarini eslab qolish: faqat birinchi kirgan maxCap ta foydalanuvchi kira oladi
+          if (membersList.indexOf(aliasKey) === -1) {
+            if (membersList.length >= maxCap) {
+              authStatus.textContent =
+                'Xona to‘lgan (' +
+                maxCap +
+                ' kishi)! Bu xonaga faqat avval kirgan foydalanuvchilar kira oladi.';
+              authStatus.className = 'status-msg';
+              return;
+            }
+            membersList.push(aliasKey);
+            roomMeta.members = membersList;
+            roomsMap[code] = roomMeta;
+            saveRoomsMap(roomsMap);
+          }
+
+          claimedMap[aliasKey] = currentOwnerId;
+          saveClaimedNamesMap(claimedMap);
+          savedProfile.ownerId = currentOwnerId;
+          savedProfile.login = rawAlias;
+          savedProfile.claimedAlias = rawAlias;
+          saveProfileData(savedProfile);
+          addRoomToMyJoinedList(code);
+
+          isAdminInspectorMode = false;
+          roomClearEpoch++;
+          currentSenderName = rawAlias;
+          currentRoomCode = code;
+          currentRoomMaxUsers = maxCap;
+          isCurrentRoomCreator = !!(roomMeta && roomMeta.creatorId === currentOwnerId);
+          clearRoomBtn.style.display = 'inline-block';
+          controlsBarVisible = false;
+          roomControlsBar.classList.remove('visible');
+          document.body.classList.remove('auth-mode');
+          authSection.style.display = 'none';
+          chatSection.classList.add('visible');
+          switchChatsBtn.style.display = 'inline-block';
+          lockChatBtn.style.display = 'inline-block';
+          subHeader.textContent = '[ANONYM // SECRET ROOM ACTIVE]';
+          roomMetaText.textContent =
+            'Login: ' +
+            currentSenderName +
+            ' · Xona: ' +
+            currentRoomCode +
+            ' · Limit: ' +
+            currentRoomMaxUsers +
+            ' kishi';
+          messagesDiv.innerHTML = '';
+          renderedMessageIds = {};
+          watchedSenderNames = {};
+          livePanelOpen = false;
+          liveWatcherPanel.classList.remove('open');
+          initInnerMatrix();
+          startRoomRealtimeEngine();
+        }
+
+        // [Chatlar] tugmasi — xona yaratish / kirish va kirilgan xonalar ro'yxatiga qaytish
+        switchChatsBtn.addEventListener('click', function () {
+          subHeader.textContent = '[STEP BY STEP ACCESS]';
+          roomCodeInput.value = currentRoomCode || '08';
+          showStage(
+            roomStage,
+            'Xonalarni tez almashtiring yoki yangi xona yarating.',
+            true
+          );
+        });
+
+        lockChatBtn.addEventListener('click', function () {
+          subHeader.textContent = '[STEP BY STEP ACCESS]';
+          startSequence();
+        });
+
+        resetProfileBtn.addEventListener('click', function () {
+          const saved = getSavedProfile();
+          if (saved && saved.claimedAlias && saved.ownerId) {
+            const claimedMap = Object.assign({}, getClaimedNamesMap());
+            const oldKey = normalizeText(saved.claimedAlias);
+            if (claimedMap[oldKey] === saved.ownerId) {
+              delete claimedMap[oldKey];
+              saveClaimedNamesMap(claimedMap);
+            }
+          }
+          memoryProfile = null;
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (e) {}
+          subHeader.textContent = '[STEP BY STEP ACCESS]';
+          startSequence();
+        });
+
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const messagesDiv = document.getElementById('messages');
+        const imageBtn = document.getElementById('imageBtn');
+        const imageInput = document.getElementById('imageInput');
+        const videoBtn = document.getElementById('videoBtn');
+        const videoInput = document.getElementById('videoInput');
+        const voiceBtn = document.getElementById('voiceBtn');
+
+        function triggerTypedChar(ch) {
+          if (!ch || ch.length !== 1 || ch === ' ') return;
+          activeKeyChar = ch.toUpperCase();
+          clearTimeout(activeKeyTimer);
+          activeKeyTimer = setTimeout(function () {
+            activeKeyChar = '';
+          }, 1500);
+        }
+
+        async function pushTypingDraft(draftText) {
+          if (!currentRoomCode || !currentSenderName) return;
+          const payload = {
+            sender: currentSenderName,
+            draft: draftText,
+            updatedAt: Date.now(),
+          };
+          const tMap = Object.assign({}, getLocalRoomTyping(currentRoomCode));
+          tMap[normalizeText(currentSenderName)] = payload;
+          saveLocalRoomTyping(currentRoomCode, tMap);
+          broadcastEvent({
+            type: 'typing_update',
+            roomCode: currentRoomCode,
+            senderKey: normalizeText(currentSenderName),
+            payload: payload,
+          });
+          if (hasFirebase()) {
+            await fbPut(
+              'rooms_data/' +
+                safeRoomKey(currentRoomCode) +
+                '/typing/' +
+                encodeURIComponent(normalizeText(currentSenderName)),
+              payload
+            );
+          }
+        }
+
+        messageInput.addEventListener('input', function () {
+          const val = messageInput.value;
+          if (val.length > 0) triggerTypedChar(val[val.length - 1]);
+          pushTypingDraft(val);
+          clearTimeout(typingClearTimeout);
+          typingClearTimeout = setTimeout(function () {
+            if (messageInput.value === '') pushTypingDraft('');
+          }, 2500);
+        });
+
+        function updateOnlineBadge(presenceMap) {
+          const count = countActiveRoomUsers(presenceMap, currentSenderName);
+          onlineCountBadge.textContent = 'ONLAYN: ' + count + '/' + currentRoomMaxUsers;
+        }
+
+        function getOtherParticipantsList() {
+          const pMap = getLocalRoomPresence(currentRoomCode);
+          const activeByKey = getActiveRoomParticipants(pMap, currentSenderName);
+          const selfKey = normalizeText(currentSenderName);
+          const peers = [];
+          Object.keys(activeByKey).forEach(function (sk) {
+            if (sk && sk !== selfKey) peers.push({ key: sk, name: activeByKey[sk] });
+          });
+          const tMap = getLocalRoomTyping(currentRoomCode);
+          Object.keys(tMap).forEach(function (sk) {
+            const tInfo = tMap[sk];
+            if (
+              sk &&
+              sk !== selfKey &&
+              tInfo &&
+              tInfo.sender &&
+              Date.now() - (tInfo.updatedAt || 0) < 15000
+            ) {
+              if (!peers.some(function (p) { return p.key === sk; })) {
+                peers.push({ key: sk, name: tInfo.sender });
+              }
+            }
+          });
+          return peers;
+        }
+
+        function toggleWatcherForSenderKey(senderKey, openPanelIfNeeded) {
+          if (!senderKey) return;
+          if (watchedSenderNames[senderKey]) {
+            delete watchedSenderNames[senderKey];
+          } else {
+            watchedSenderNames[senderKey] = true;
+            if (openPanelIfNeeded) livePanelOpen = true;
+          }
+          if (Object.keys(watchedSenderNames).length === 0) livePanelOpen = false;
+          refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
+        }
+
+        bindMultiTap(document.getElementById('activeRoomInfo'), 7, 1100, function (e) {
+          e.preventDefault();
+          controlsBarVisible = !controlsBarVisible;
+          clearRoomBtn.style.display = 'inline-block';
+          roomControlsBar.classList.toggle('visible', controlsBarVisible);
+        });
+
+        closeLiveWatcherBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          livePanelOpen = false;
+          watchedSenderNames = {};
+          refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
+        });
+
+        async function sendPresenceHeartbeat() {
+          if (!currentRoomCode || !currentSenderName) return;
+          const entry = {
+            sessionId: clientSessionId,
+            sender: currentSenderName,
+            lastSeen: Date.now(),
+          };
+          const pMap = Object.assign({}, getLocalRoomPresence(currentRoomCode));
+          pMap[clientSessionId] = entry;
+          saveLocalRoomPresence(currentRoomCode, pMap);
+          updateOnlineBadge(pMap);
+          broadcastEvent({
+            type: 'presence_update',
+            roomCode: currentRoomCode,
+            sessionId: clientSessionId,
+            entry: entry,
+          });
+          if (hasFirebase()) {
+            await fbPut(
+              'rooms_data/' +
+                safeRoomKey(currentRoomCode) +
+                '/presence/' +
+                encodeURIComponent(clientSessionId),
+              entry
+            );
+          }
+        }
+
+        function renderLiveWatcherPanel(typingMap) {
+          const peers = getOtherParticipantsList();
+          const shouldShowPanel =
+            livePanelOpen || Object.keys(watchedSenderNames).length > 0;
+          liveWatcherPanel.classList.toggle('open', shouldShowPanel);
+          if (!shouldShowPanel) return;
+          livePeersList.innerHTML = '';
+          livePeerStream.innerHTML = '';
+          if (peers.length === 0) {
+            const emptyEl = document.createElement('div');
+            emptyEl.className = 'live-spy-text live-spy-idle';
+            emptyEl.textContent = 'Xonada boshqa foydalanuvchi hozircha ko‘rinmayapti...';
+            livePeerStream.appendChild(emptyEl);
+            return;
+          }
+          peers.forEach(function (peer) {
+            const isSelected = !!watchedSenderNames[peer.key];
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'live-peer-chip' + (isSelected ? ' active' : '');
+            chip.textContent = peer.name;
+            chip.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (watchedSenderNames[peer.key]) delete watchedSenderNames[peer.key];
+              else watchedSenderNames[peer.key] = true;
+              refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
+            });
+            livePeersList.appendChild(chip);
+            if (isSelected) {
+              const itemBox = document.createElement('div');
+              itemBox.className = 'live-peer-item';
+              const nameEl = document.createElement('div');
+              nameEl.className = 'live-peer-name';
+              nameEl.textContent = peer.name;
+              const textEl = document.createElement('div');
+              const info = typingMap && typingMap[peer.key];
+              const isFresh = info && Date.now() - (info.updatedAt || 0) < 15000;
+              if (isFresh && info.draft && info.draft.length > 0) {
+                textEl.className = 'live-spy-text';
+                textEl.textContent = info.draft;
+              } else {
+                textEl.className = 'live-spy-text live-spy-idle';
+                textEl.textContent = 'Hozir yozmayapti...';
+              }
+              itemBox.appendChild(nameEl);
+              itemBox.appendChild(textEl);
+              livePeerStream.appendChild(itemBox);
+            }
+          });
+          if (livePeerStream.children.length === 0) {
+            const pickHint = document.createElement('div');
+            pickHint.className = 'live-spy-text live-spy-idle';
+            pickHint.textContent = 'Kuzatish uchun yuqoridagi ismlardan birini tanlang.';
+            livePeerStream.appendChild(pickHint);
+          }
+        }
+
+        function refreshWatchedSpyBoxes(typingMap) {
+          const boxes = messagesDiv.querySelectorAll('.live-spy-box');
+          boxes.forEach(function (box) {
+            const senderKey = box.getAttribute('data-sender-key');
+            const isOpen = !!watchedSenderNames[senderKey];
+            box.classList.toggle('open', isOpen);
+            if (!isOpen) return;
+            const bodyEl = box.querySelector('.live-spy-text');
+            if (!bodyEl) return;
+            const info = typingMap && typingMap[senderKey];
+            const isFresh = info && Date.now() - (info.updatedAt || 0) < 15000;
+            if (isFresh && info.draft && info.draft.length > 0) {
+              bodyEl.className = 'live-spy-text';
+              bodyEl.textContent = info.draft;
+            } else {
+              bodyEl.className = 'live-spy-text live-spy-idle';
+              bodyEl.textContent = 'Hozir yozmayapti...';
+            }
+          });
+          renderLiveWatcherPanel(typingMap || {});
+        }
+
+        function buildEyeSvg(isOpen) {
+          const svgNS = 'http://www.w3.org/2000/svg';
+          const svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '2');
+          svg.setAttribute('stroke-linecap', 'round');
+          svg.setAttribute('stroke-linejoin', 'round');
+          const eyePath = document.createElementNS(svgNS, 'path');
+          eyePath.setAttribute('d', 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z');
+          svg.appendChild(eyePath);
+          const pupil = document.createElementNS(svgNS, 'circle');
+          pupil.setAttribute('class', 'pupil');
+          pupil.setAttribute('cx', '12');
+          pupil.setAttribute('cy', '12');
+          pupil.setAttribute('r', '3');
+          svg.appendChild(pupil);
+          if (!isOpen) {
+            const slash = document.createElementNS(svgNS, 'line');
+            slash.setAttribute('x1', '3');
+            slash.setAttribute('y1', '21');
+            slash.setAttribute('x2', '21');
+            slash.setAttribute('y2', '3');
+            svg.appendChild(slash);
+          }
+          return svg;
+        }
+
+        function removeMessageById(msgId) {
+          if (!msgId) return;
+          const row = messagesDiv.querySelector('[data-msg-id="' + msgId + '"]');
+          if (row) row.remove();
+          delete renderedMessageIds[msgId];
+          const list = getLocalRoomMessages(currentRoomCode).filter(function (m) {
+            return m.id !== msgId;
+          });
+          saveLocalRoomMessages(currentRoomCode, list);
+          broadcastEvent({
+            type: 'message_deleted',
+            roomCode: currentRoomCode,
+            msgId: msgId,
+          });
+          if (hasFirebase()) {
+            fbDelete(
+              'rooms_data/' +
+                safeRoomKey(currentRoomCode) +
+                '/messages/' +
+                encodeURIComponent(msgId)
+            );
+          }
+        }
+
+        function syncMessageSeenUI(msgId, seenByMap) {
+          const row = messagesDiv.querySelector('[data-msg-id="' + msgId + '"]');
+          if (!row) return;
+          const eyeBtn = row.querySelector('.eye-btn');
+          const bubble = row.querySelector('.message-bubble');
+          if (!eyeBtn) return;
+          const hasAnySeen =
+            seenByMap && typeof seenByMap === 'object' && Object.keys(seenByMap).length > 0;
+          if (hasAnySeen && !eyeBtn.classList.contains('seen')) {
+            eyeBtn.classList.add('seen');
+            eyeBtn.replaceChildren(buildEyeSvg(true));
+            if (bubble) bubble.classList.remove('media-blurred');
+          }
+        }
+
+        function renderMessageItem(msgObj) {
+          if (!msgObj || !msgObj.id) return;
+          if (renderedMessageIds[msgObj.id]) {
+            syncMessageSeenUI(msgObj.id, msgObj.seenBy);
+            return;
+          }
+          if (isExpiredSevenDays(Number(msgObj.createdAt || 0))) {
+            removeMessageById(msgObj.id);
+            return;
+          }
+          renderedMessageIds[msgObj.id] = true;
+          const isOwn = normalizeText(msgObj.sender || '') === normalizeText(currentSenderName);
+          const senderKey = normalizeText(msgObj.sender || 'anonim');
+          const row = document.createElement('div');
+          row.className = 'msg-row ' + (isOwn ? 'own' : 'other');
+          row.setAttribute('data-msg-id', msgObj.id);
+
+          const spyBox = document.createElement('div');
+          spyBox.className = 'live-spy-box';
+          spyBox.setAttribute('data-sender-key', senderKey);
+          const spyHeader = document.createElement('div');
+          spyHeader.className = 'live-spy-header';
+          const spyTitle = document.createElement('span');
+          spyTitle.textContent = 'JONLI YOZUV // ' + (msgObj.sender || 'Anonim');
+          const spyClose = document.createElement('button');
+          spyClose.type = 'button';
+          spyClose.className = 'live-spy-close';
+          spyClose.textContent = 'x';
+          spyClose.addEventListener('click', function (e) {
+            e.stopPropagation();
+            delete watchedSenderNames[senderKey];
+            refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
+          });
+          spyHeader.appendChild(spyTitle);
+          spyHeader.appendChild(spyClose);
+          const spyText = document.createElement('div');
+          spyText.className = 'live-spy-text live-spy-idle';
+          spyText.textContent = 'Hozir yozmayapti...';
+          spyBox.appendChild(spyHeader);
+          spyBox.appendChild(spyText);
+          row.appendChild(spyBox);
+
+          const msgDiv = document.createElement('div');
+          msgDiv.className = 'message-bubble';
+          const senderLabel = document.createElement('div');
+          senderLabel.className = 'msg-sender';
+          senderLabel.textContent = msgObj.sender || 'Anonim';
+
+          bindMultiTap(senderLabel, 7, 1100, function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleWatcherForSenderKey(senderKey, false);
+          });
+
+          msgDiv.appendChild(senderLabel);
+
+          let contentEl = null;
+          const isMedia = msgObj.kind === 'image' || msgObj.kind === 'video';
+          if (msgObj.kind === 'image') {
+            contentEl = document.createElement('img');
+            contentEl.src = msgObj.payload;
+          } else if (msgObj.kind === 'video') {
+            contentEl = document.createElement('video');
+            contentEl.src = msgObj.payload;
+            contentEl.controls = true;
+          } else if (msgObj.kind === 'audio') {
+            contentEl = document.createElement('audio');
+            contentEl.src = msgObj.payload;
+            contentEl.controls = true;
+          } else {
+            contentEl = document.createElement('span');
+            contentEl.textContent = msgObj.payload || '';
+          }
+
+          const alreadySeen =
+            msgObj.seenBy &&
+            typeof msgObj.seenBy === 'object' &&
+            Object.keys(msgObj.seenBy).length > 0;
+          if (isMedia && !alreadySeen) {
+            msgDiv.classList.add('media-blurred');
+          }
+          msgDiv.appendChild(contentEl);
+
+          const meta = document.createElement('div');
+          meta.className = 'msg-meta';
+          let timerSpan = null;
+          const countdownSec = Number(msgObj.viewCountdownSeconds || 0);
+          const deleteOnVideoEnd = !!msgObj.deleteOnVideoEnd;
+          if (countdownSec > 0) {
+            timerSpan = document.createElement('span');
+            timerSpan.className = 'timer-tag';
+            timerSpan.textContent = 'Ko‘rilgach ' + countdownSec + 's';
+            meta.appendChild(timerSpan);
+          } else if (deleteOnVideoEnd) {
+            timerSpan = document.createElement('span');
+            timerSpan.className = 'timer-tag';
+            timerSpan.textContent = 'Tugagach o‘chadi';
+            meta.appendChild(timerSpan);
+          }
+          const timeSpan = document.createElement('span');
+          const d = new Date(msgObj.createdAt || Date.now());
+          timeSpan.textContent =
+            String(d.getHours()).padStart(2, '0') +
+            ':' +
+            String(d.getMinutes()).padStart(2, '0');
+          meta.appendChild(timeSpan);
+
+          const eyeBtn = document.createElement('button');
+          eyeBtn.type = 'button';
+          eyeBtn.className = 'eye-btn' + (alreadySeen ? ' seen' : '');
+          eyeBtn.appendChild(buildEyeSvg(alreadySeen));
+          let isSeen = alreadySeen;
+          let countdownStarted = false;
+          function startCountdown() {
+            if (!countdownSec || countdownStarted) return;
+            countdownStarted = true;
+            let left = countdownSec;
+            if (timerSpan) timerSpan.textContent = 'O‘chishiga: ' + left + 's';
+            const interval = setInterval(function () {
+              left--;
+              if (left > 0) {
+                if (timerSpan) timerSpan.textContent = 'O‘chishiga: ' + left + 's';
+              } else {
+                clearInterval(interval);
+                removeMessageById(msgObj.id);
+              }
+            }, 1000);
+          }
+          async function markAsSeen() {
+            if (isSeen) return;
+            isSeen = true;
+            msgDiv.classList.remove('media-blurred');
+            eyeBtn.classList.add('seen');
+            eyeBtn.replaceChildren(buildEyeSvg(true));
+            const viewerKey = normalizeText(currentSenderName || 'anonim');
+            const list = getLocalRoomMessages(currentRoomCode).slice();
+            for (let i = 0; i < list.length; i++) {
+              if (list[i].id === msgObj.id) {
+                if (!list[i].seenBy || typeof list[i].seenBy !== 'object') {
+                  list[i].seenBy = {};
+                }
+                list[i].seenBy[viewerKey] = true;
+                break;
+              }
+            }
+            saveLocalRoomMessages(currentRoomCode, list);
+            broadcastEvent({
+              type: 'message_seen',
+              roomCode: currentRoomCode,
+              msgId: msgObj.id,
+              viewerKey: viewerKey,
+            });
+            if (hasFirebase()) {
+              fbPut(
+                'rooms_data/' +
+                  safeRoomKey(currentRoomCode) +
+                  '/messages/' +
+                  encodeURIComponent(msgObj.id) +
+                  '/seenBy/' +
+                  encodeURIComponent(viewerKey),
+                true
+              );
+            }
+            if (countdownSec > 0) startCountdown();
+          }
+          eyeBtn.addEventListener('click', markAsSeen);
+          if (isMedia) contentEl.addEventListener('click', markAsSeen);
+          if (msgObj.kind === 'video') {
+            contentEl.addEventListener('play', markAsSeen);
+            if (deleteOnVideoEnd) {
+              contentEl.addEventListener('ended', function () {
+                markAsSeen();
+                if (timerSpan) timerSpan.textContent = 'Ko‘rildi · o‘chmoqda...';
+                setTimeout(function () {
+                  removeMessageById(msgObj.id);
+                }, 400);
+              });
+            }
+          }
+          meta.appendChild(eyeBtn);
+          msgDiv.appendChild(meta);
+
+          if (isOwn) {
+            const delConfirmBar = document.createElement('div');
+            delConfirmBar.className = 'own-delete-confirm';
+            const delLabel = document.createElement('span');
+            delLabel.textContent = 'Xabar o‘chirilsinmi?';
+            const delActions = document.createElement('div');
+            delActions.style.display = 'flex';
+            delActions.style.gap = '6px';
+
+            const yesBtn = document.createElement('button');
+            yesBtn.type = 'button';
+            yesBtn.className = 'own-del-yes';
+            yesBtn.textContent = 'O‘chirish';
+            yesBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              removeMessageById(msgObj.id);
+            });
+
+            const noBtn = document.createElement('button');
+            noBtn.type = 'button';
+            noBtn.className = 'own-del-no';
+            noBtn.textContent = 'Yo‘q';
+            noBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              delConfirmBar.classList.remove('open');
+            });
+
+            delActions.appendChild(yesBtn);
+            delActions.appendChild(noBtn);
+            delConfirmBar.appendChild(delLabel);
+            delConfirmBar.appendChild(delActions);
+            msgDiv.appendChild(delConfirmBar);
+
+            let holdTimer = null;
+            function startHoldDelete(ev) {
+              if (
+                ev.target &&
+                (ev.target.closest('button') || ev.target.closest('.msg-sender'))
+              ) {
+                return;
+              }
+              msgDiv.classList.add('holding-delete');
+              clearTimeout(holdTimer);
+              holdTimer = setTimeout(function () {
+                msgDiv.classList.remove('holding-delete');
+                delConfirmBar.classList.add('open');
+              }, 600);
+            }
+            function cancelHoldDelete() {
+              msgDiv.classList.remove('holding-delete');
+              clearTimeout(holdTimer);
+            }
+            msgDiv.addEventListener('pointerdown', startHoldDelete);
+            msgDiv.addEventListener('pointerup', cancelHoldDelete);
+            msgDiv.addEventListener('pointerleave', cancelHoldDelete);
+            msgDiv.addEventListener('pointercancel', cancelHoldDelete);
+          }
+
+          row.appendChild(msgDiv);
+          messagesDiv.appendChild(row);
+          messagesDiv.scrollTop = messagesDiv.scrollHeight;
+          refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
+        }
+
+        async function publishMessageToRoom(kind, payload, options) {
+          if (!currentRoomCode) return;
+          const opts = options || {};
+          const selectedDestruct = Number(autoDestructSelect.value || 0);
+          const countdown =
+            opts.viewCountdownSeconds ||
+            (kind === 'text' && selectedDestruct > 0 ? selectedDestruct : 0);
+          const msgObj = {
+            id: 'msg_' + Date.now() + '_' + Math.floor(Math.random() * 1000000),
+            roomCode: currentRoomCode,
+            sender: currentSenderName,
+            kind: kind,
+            payload: payload,
+            viewCountdownSeconds: countdown,
+            deleteOnVideoEnd: !!opts.deleteOnVideoEnd,
+            seenBy: {},
+            createdAt: Date.now(),
+          };
+          const list = getLocalRoomMessages(currentRoomCode).slice();
+          list.push(msgObj);
+          saveLocalRoomMessages(currentRoomCode, list);
+          renderMessageItem(msgObj);
+          broadcastEvent({
+            type: 'new_message',
+            roomCode: currentRoomCode,
+            message: msgObj,
+          });
+          if (hasFirebase()) {
+            await fbPut(
+              'rooms_data/' +
+                safeRoomKey(currentRoomCode) +
+                '/messages/' +
+                encodeURIComponent(msgObj.id),
+              msgObj
+            );
+          }
+        }
+
+        async function applyIncomingRoomSnapshot(
+          messagesMapOrArr,
+          presenceMap,
+          typingMap,
+          snapshotEpoch
+        ) {
+          if (typeof snapshotEpoch === 'number' && snapshotEpoch !== roomClearEpoch) {
+            return;
+          }
+          purgeExpiredLocalAndRemoteData();
+          const list = [];
+          if (Array.isArray(messagesMapOrArr)) {
+            messagesMapOrArr.forEach(function (m) {
+              if (m && m.id && !isExpiredSevenDays(Number(m.createdAt || 0))) {
+                list.push(m);
+              }
+            });
+          } else if (messagesMapOrArr && typeof messagesMapOrArr === 'object') {
+            Object.keys(messagesMapOrArr).forEach(function (k) {
+              const m = messagesMapOrArr[k];
+              if (m && m.id && !isExpiredSevenDays(Number(m.createdAt || 0))) {
+                list.push(m);
+              }
+            });
+          }
+          list.sort(function (a, b) {
+            return (a.createdAt || 0) - (b.createdAt || 0);
+          });
+          saveLocalRoomMessages(currentRoomCode, list);
+          const activeIds = {};
+          for (let i = 0; i < list.length; i++) {
+            activeIds[list[i].id] = true;
+            renderMessageItem(list[i]);
+          }
+          const existingRows = messagesDiv.querySelectorAll('.msg-row');
+          existingRows.forEach(function (row) {
+            const id = row.getAttribute('data-msg-id');
+            if (id && !activeIds[id]) {
+              row.remove();
+              delete renderedMessageIds[id];
+            }
+          });
+          if (presenceMap && typeof presenceMap === 'object') {
+            saveLocalRoomPresence(currentRoomCode, presenceMap);
+            updateOnlineBadge(presenceMap);
+          } else {
+            updateOnlineBadge(getLocalRoomPresence(currentRoomCode));
+          }
+          if (typingMap && typeof typingMap === 'object') {
+            saveLocalRoomTyping(currentRoomCode, typingMap);
+          }
+          refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
+        }
+
+        async function pollRoomOnce() {
+          if (!currentRoomCode || !chatSection.classList.contains('visible')) return;
+          const epochAtStart = roomClearEpoch;
+          const roomAtStart = currentRoomCode;
+          purgeExpiredLocalAndRemoteData();
+          if (hasFirebase()) {
+            const roomData = await fbGet('rooms_data/' + safeRoomKey(roomAtStart));
+            if (epochAtStart !== roomClearEpoch || roomAtStart !== currentRoomCode) {
+              return;
+            }
+            if (roomData && typeof roomData === 'object') {
+              await applyIncomingRoomSnapshot(
+                roomData.messages,
+                roomData.presence,
+                roomData.typing,
+                epochAtStart
+              );
+              return;
+            } else if (roomData === null) {
+              await applyIncomingRoomSnapshot({}, null, null, epochAtStart);
+              return;
+            }
+          }
+          await applyIncomingRoomSnapshot(
+            getLocalRoomMessages(roomAtStart),
+            getLocalRoomPresence(roomAtStart),
+            getLocalRoomTyping(roomAtStart),
+            epochAtStart
+          );
+        }
+
+        function startRoomRealtimeEngine() {
+          stopRoomLoops();
+          purgeExpiredLocalAndRemoteData();
+          sendPresenceHeartbeat();
+          pollRoomOnce();
+          presenceInterval = setInterval(sendPresenceHeartbeat, 4500);
+          syncInterval = setInterval(pollRoomOnce, POLL_INTERVAL_MS);
+        }
+
+        if (bcChannel) {
+          bcChannel.onmessage = function (ev) {
+            const data = ev.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'names_updated' && data.map) {
+              memoryClaimedNames = Object.assign({}, memoryClaimedNames, data.map);
+            } else if (data.type === 'rooms_updated' && data.map) {
+              memoryRooms = Object.assign({}, memoryRooms, data.map);
+            } else if (data.type === 'room_deleted' && data.roomCode) {
+              delete memoryRoomMessages[data.roomCode];
+              if (
+                currentRoomCode === data.roomCode &&
+                chatSection.classList.contains('visible')
+              ) {
+                subHeader.textContent = '[STEP BY STEP ACCESS]';
+                startSequence();
+                authStatus.textContent = 'Bu xona administrator tomonidan o‘chirildi.';
+                authStatus.className = 'status-msg';
+              }
+            } else if (
+              currentRoomCode &&
+              data.roomCode === currentRoomCode &&
+              chatSection.classList.contains('visible')
+            ) {
+              if (data.type === 'new_message' && data.message) {
+                const list = getLocalRoomMessages(currentRoomCode).slice();
+                if (!list.some(function (m) { return m.id === data.message.id; })) {
+                  list.push(data.message);
+                  saveLocalRoomMessages(currentRoomCode, list);
+                }
+                renderMessageItem(data.message);
+              } else if (data.type === 'message_seen' && data.msgId) {
+                const list = getLocalRoomMessages(currentRoomCode).slice();
+                for (let i = 0; i < list.length; i++) {
+                  if (list[i].id === data.msgId) {
+                    if (!list[i].seenBy || typeof list[i].seenBy !== 'object') {
+                      list[i].seenBy = {};
+                    }
+                    list[i].seenBy[data.viewerKey] = true;
+                    syncMessageSeenUI(data.msgId, list[i].seenBy);
+                    break;
+                  }
+                }
+                saveLocalRoomMessages(currentRoomCode, list);
+              } else if (data.type === 'message_deleted' && data.msgId) {
+                const row = messagesDiv.querySelector('[data-msg-id="' + data.msgId + '"]');
+                if (row) row.remove();
+                delete renderedMessageIds[data.msgId];
+                const filtered = getLocalRoomMessages(currentRoomCode).filter(function (m) {
+                  return m.id !== data.msgId;
+                });
+                saveLocalRoomMessages(currentRoomCode, filtered);
+              } else if (data.type === 'typing_update' && data.senderKey) {
+                const tMap = Object.assign({}, getLocalRoomTyping(currentRoomCode));
+                tMap[data.senderKey] = data.payload;
+                saveLocalRoomTyping(currentRoomCode, tMap);
+                refreshWatchedSpyBoxes(tMap);
+              } else if (data.type === 'presence_update' && data.sessionId) {
+                const pMap = Object.assign({}, getLocalRoomPresence(currentRoomCode));
+                pMap[data.sessionId] = data.entry;
+                saveLocalRoomPresence(currentRoomCode, pMap);
+                updateOnlineBadge(pMap);
+                refreshWatchedSpyBoxes(getLocalRoomTyping(currentRoomCode));
+              } else if (data.type === 'room_cleared') {
+                roomClearEpoch++;
+                messagesDiv.innerHTML = '';
+                renderedMessageIds = {};
+                saveLocalRoomMessages(currentRoomCode, []);
+              }
+            }
+          };
+        }
+
+        clearRoomBtn.addEventListener('click', async function () {
+          if (!currentRoomCode) return;
+          roomClearEpoch++;
+          messagesDiv.innerHTML = '';
+          renderedMessageIds = {};
+          saveLocalRoomMessages(currentRoomCode, []);
+          broadcastEvent({ type: 'room_cleared', roomCode: currentRoomCode });
+          if (hasFirebase()) {
+            await fbDelete('rooms_data/' + safeRoomKey(currentRoomCode) + '/messages');
+          }
+        });
+
+        function sendMessage() {
+          const text = messageInput.value.trim();
+          if (text === '') return;
+          publishMessageToRoom('text', text, {});
+          messageInput.value = '';
+          pushTypingDraft('');
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') sendMessage();
+        });
+
+        imageBtn.addEventListener('click', function () {
+          imageInput.click();
+        });
+        imageInput.addEventListener('change', function () {
+          const file = imageInput.files && imageInput.files[0];
+          if (!file) return;
+          if (file.size > MAX_MEDIA_BYTES) {
+            alert('Rasm hajmi 99 MB dan oshmasligi kerak!');
+            imageInput.value = '';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            publishMessageToRoom('image', e.target.result, { viewCountdownSeconds: 10 });
+          };
+          reader.readAsDataURL(file);
+          imageInput.value = '';
+        });
+
+        videoBtn.addEventListener('click', function () {
+          videoInput.click();
+        });
+        videoInput.addEventListener('change', function () {
+          const file = videoInput.files && videoInput.files[0];
+          if (!file) return;
+          if (file.size > MAX_MEDIA_BYTES) {
+            alert('Video hajmi 99 MB dan oshmasligi kerak!');
+            videoInput.value = '';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            publishMessageToRoom('video', e.target.result, { deleteOnVideoEnd: true });
+          };
+          reader.readAsDataURL(file);
+          videoInput.value = '';
+        });
+
+        let mediaRecorder = null,
+          audioChunks = [],
+          isRecording = false;
+        voiceBtn.addEventListener('click', async function () {
+          if (!isRecording) {
+            try {
+              const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              mediaRecorder = new MediaRecorder(stream);
+              audioChunks = [];
+              mediaRecorder.ondataavailable = function (e) {
+                if (e.data.size > 0) audioChunks.push(e.data);
+              };
+              mediaRecorder.onstop = function () {
+                const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                if (blob.size > MAX_MEDIA_BYTES) {
+                  alert('Ovozli xabar hajmi 99 MB dan oshmasligi kerak!');
+                  stream.getTracks().forEach(function (track) { track.stop(); });
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                  publishMessageToRoom('audio', e.target.result, {});
+                };
+                reader.readAsDataURL(blob);
+                stream.getTracks().forEach(function (track) { track.stop(); });
+              };
+              mediaRecorder.start();
+              isRecording = true;
+              voiceBtn.textContent = '[To‘xtatish]';
+              voiceBtn.classList.add('recording');
+            } catch (err) {
+              alert('Mikrofonga ruxsat berilmadi yoki mikrofon topilmadi.');
+            }
+          } else {
+            mediaRecorder.stop();
+            isRecording = false;
+            voiceBtn.textContent = '[Ovoz]';
+            voiceBtn.classList.remove('recording');
+          }
+        });
+
+        startSequence();
+      })();
+    </script>
+  </body>
+</html>
